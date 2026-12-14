@@ -9,6 +9,8 @@ A local-first workspace prototype for organizing CNC design projects and text-ba
 - Project text editor with local autosave, file import and export.
 - Basic document checks for null characters and unusually long lines.
 - Local machine-profile records for organizing workspace information.
+- Local artwork previews with contrast-based transparent cutouts.
+- Brightness, contrast and saturation adjustments with PNG export.
 - Responsive layout for desktop and smaller screens.
 
 ## Development
@@ -23,6 +25,8 @@ npm run build
 ```
 
 ## Data and safety notes
+
+Image cutouts are contrast-based visual edits and may need manual review on complex artwork.
 
 Projects and profiles are stored in browser local storage. Clearing site data can remove them, so export important documents separately.
 

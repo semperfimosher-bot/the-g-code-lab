@@ -76,3 +76,17 @@ test("supports light foreground masks against a dark background", () => {
   const result = vectorizePixelData({ ...rgbaFromRows(["####", "#..#", "#..#", "####"]), threshold: 127, invert: true });
   assert.equal(result.foregroundPixels, 4);
 });
+
+import { normalizeImageAdjustments } from "../src/lib/imageEditor.js";
+
+test("normalizes image adjustments into safe slider bounds", () => {
+  assert.deepEqual(normalizeImageAdjustments({ brightness: -20, contrast: 135, saturation: 260 }), {
+    brightness: 0, contrast: 135, saturation: 200,
+  });
+});
+
+test("uses neutral defaults for missing or invalid image adjustments", () => {
+  assert.deepEqual(normalizeImageAdjustments({ brightness: "not-a-number" }), {
+    brightness: 100, contrast: 100, saturation: 100,
+  });
+});
