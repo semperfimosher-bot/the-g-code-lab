@@ -84,8 +84,3 @@ test("automatic image sensing returns a refined foreground mask and quality meta
   assert.ok(result.coverage >= 0 && result.coverage <= 100);
   assert.ok(["BORDER COLOR", "GLOBAL CONTRAST", "GLOBAL CONTRAST FALLBACK"].includes(result.method));
 });
-
-test("vector result exposes a closed trajectory preview path", () => {
-  const result = vectorizePixelData({ ...rgbaFromRows(["....", ".##.", ".##.", "...."]), threshold: 150 });
-  assert.match(result.trajectoryPath, /^M .* Z$/);
-});

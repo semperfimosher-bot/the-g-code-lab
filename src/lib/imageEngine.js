@@ -88,15 +88,7 @@ export function vectorizePixelData({ data, width, height, threshold = 150, inver
   }
   const contours = traceMask(mask, width, height);
   const pathData = contours.map((contour) => `M ${contour.map((point) => point.join(" ")).join(" L ")} Z`).join(" ");
-  const longestContour = contours.reduce((best, contour) => {
-    const perimeter = contour.reduce((sum, point, index) => {
-      const next = contour[(index + 1) % contour.length];
-      return sum + Math.hypot(next[0] - point[0], next[1] - point[1]);
-    }, 0);
-    return perimeter > best.perimeter ? { contour, perimeter } : best;
-  }, { contour: [], perimeter: 0 }).contour;
-  const trajectoryPath = longestContour.length ? `M ${longestContour.map((point) => point.join(" ")).join(" L ")} Z` : "";
-  return { width, height, threshold: safeThreshold, invert, foregroundPixels, contours, pathData, trajectoryPath, mask };
+  return { width, height, threshold: safeThreshold, invert, foregroundPixels, contours, pathData, mask };
 }
 
 
