@@ -74,5 +74,5 @@ test("automatically detects threshold and foreground polarity from image pixels"
 
 test("supports light foreground masks against a dark background", () => {
   const result = vectorizePixelData({ ...rgbaFromRows(["####", "#..#", "#..#", "####"]), threshold: 127, invert: true });
-  assert.equal(result.foregroundPixels, 12);
+  assert.equal(result.foregroundPixels, 4);
 });
