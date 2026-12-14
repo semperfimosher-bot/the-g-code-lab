@@ -30,11 +30,10 @@ export default function App() {
   const [projects, setProjects] = useState(() => readStorage(PROJECTS_KEY, []));
   const [machines, setMachines] = useState(() => readStorage(MACHINES_KEY, []));
   const [activeId, setActiveId] = useState(() => readStorage(ACTIVE_PROJECT_KEY, null));
-  const [storageWarning, setStorageWarning] = useState("");
 
   useEffect(() => {
-    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); setStorageWarning(""); }
-    catch { setStorageWarning("Project storage is full or unavailable. Export your work to keep a backup."); }
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); }
+    catch { console.warn("Project storage is full or unavailable. Export your work to keep a backup."); }
   }, [projects]);
   useEffect(() => { try { localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)); } catch { /* optional profile cache */ } }, [machines]);
   useEffect(() => {
@@ -125,7 +124,7 @@ export default function App() {
         <div className="page-container">{content[page] ?? content.Home}</div>
         <div className="statusbar">
           <span><i className="status-dot" /> LOCAL WORKSPACE</span>
-          <span>{storageWarning || (projects.length + " projects · " + machines.length + " profiles")}</span>
+          <span>{projects.length} projects · {machines.length} profiles</span>
         </div>
       </main>
     </div>
