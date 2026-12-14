@@ -19,6 +19,8 @@ export default function Home({ onCreateProject, onDesign }) {
   const [previewMode, setPreviewMode] = useState("SOURCE");
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [motionPlaying, setMotionPlaying] = useState(true);
+  const [motionSpeed, setMotionSpeed] = useState(1);
   
   const [vector, setVector] = useState(null);
   const [cutoutBlob, setCutoutBlob] = useState(null);
@@ -212,6 +214,22 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="material-picker"><span>PREVIEW BACKDROP</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
             </div>
           </div>
+          <section className="artwork-motion-card" aria-label="Decorative artwork motion preview">
+            <div className="artwork-motion-heading">
+              <div><span className="eyebrow">LIVE VISUAL</span><strong>Artwork motion preview</strong><small>A decorative animation to give your artwork a little movement.</small></div>
+              <div className="artwork-motion-controls">
+                <button className="secondary-button" onClick={() => setMotionPlaying((playing) => !playing)} aria-pressed={motionPlaying}>{motionPlaying ? "Pause" : "Play"}</button>
+                <button className="secondary-button" onClick={() => setMotionSpeed((speed) => speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1)} aria-label={`Animation speed ${motionSpeed} times`}>{motionSpeed}× speed</button>
+              </div>
+            </div>
+            <div className={`artwork-motion-stage ${motionPlaying ? "is-playing" : "is-paused"}`} style={{ "--motion-duration": `${8 / motionSpeed}s` }}>
+              <div className="artwork-orbit artwork-orbit-outer"><span className="artwork-orbit-dot" /></div>
+              <div className="artwork-orbit artwork-orbit-inner" />
+              <div className="artwork-motion-center"><Sparkles size={23} /><span>ARTWORK</span></div>
+              <span className="artwork-motion-caption">{motionPlaying ? "ANIMATION PLAYING" : "ANIMATION PAUSED"} · DECORATIVE PREVIEW</span>
+            </div>
+            <p className="artwork-motion-note">Decorative visual only — this animation is not a machine, tool, or movement simulation.</p>
+          </section>
           <div className="artwork-adjustments">
             <div className="artwork-adjustments-heading"><div><span className="eyebrow">IMAGE FINISH</span><strong>Fine-tune your artwork</strong><small>Adjust the visual preview, then export a fresh PNG.</small></div><button className="secondary-button" onClick={() => setAdjustments({ brightness: 100, contrast: 100, saturation: 100 })}><RotateCcw size={13} /> Reset</button></div>
             <div className="artwork-sliders">{[["brightness", "Brightness"], ["contrast", "Contrast"], ["saturation", "Saturation"]].map(([key, label]) => <label key={key}><span>{label}<strong>{normalizedAdjustments[key]}%</strong></span><input type="range" min="0" max="200" value={normalizedAdjustments[key]} onChange={(event) => setAdjustments((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}</div>
