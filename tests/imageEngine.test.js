@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { buildExtrusionFaces, createVectorSvg, vectorizePixelData } from "../src/lib/imageEngine.js";
+import { analyzePixelData, buildExtrusionFaces, createVectorSvg, vectorizePixelData } from "../src/lib/imageEngine.js";
 
 function rgbaFromRows(rows) {
   const height = rows.length;
@@ -60,4 +60,19 @@ test("exports a valid SVG document wrapper", () => {
   const svg = createVectorSvg(vector);
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
   assert.match(svg, /<path d="M /);
+});
+
+test("automatically detects threshold and foreground polarity from image pixels", () => {
+  const darkSubject = rgbaFromRows(["....", ".##.", ".##.", "...."]);
+  const darkAnalysis = analyzePixelData(darkSubject);
+  assert.equal(darkAnalysis.invert, false);
+  assert.ok(darkAnalysis.threshold >= 0 && darkAnalysis.threshold <= 255);
+  const lightSubject = rgbaFromRows(["####", "#..#", "#..#", "####"]);
+  const lightAnalysis = analyzePixelData(lightSubject);
+  assert.equal(lightAnalysis.invert, true);
+});
+
+test("supports light foreground masks against a dark background", () => {
+  const result = vectorizePixelData({ ...rgbaFromRows(["####", "#..#", "#..#", "####"]), threshold: 127, invert: true });
+  assert.equal(result.foregroundPixels, 12);
 });

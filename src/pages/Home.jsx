@@ -27,7 +27,7 @@ export default function Home({ onCreateProject, onDesign }) {
   const [previewMode, setPreviewMode] = useState("2D");
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
-  const [threshold, setThreshold] = useState(150);
+  
   const [vector, setVector] = useState(null);
   const [cutoutBlob, setCutoutBlob] = useState(null);
   const [material, setMaterial] = useState("#aebdca");
@@ -92,7 +92,7 @@ export default function Home({ onCreateProject, onDesign }) {
     setProcessing(true);
     setEngineError("");
     try {
-      const result = await processImageBlob(selected.blob, { threshold });
+      const result = await processImageBlob(selected.blob);
       const cutout = await createCutoutPng(selected.blob, result);
       setCutoutBlob(cutout);
       setVector({ ...result, fileId: selected.id });
@@ -175,7 +175,7 @@ export default function Home({ onCreateProject, onDesign }) {
         {selected.type?.startsWith("image/") ? <>
           <div className="engine-controls">
             <div><span className="eyebrow">IMAGE REFORM STUDIO</span><strong>Preview the extracted shape</strong><small>Local pixel analysis · editable vector boundary</small></div>
-            <label className="threshold-control">Shape sensitivity <strong>{threshold}</strong><input type="range" min="24" max="232" step="1" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+            <div className="auto-analysis-state"><span className="auto-analysis-pulse" /><strong>AUTO IMAGE SENSING</strong><small>Contrast · edge detail · shape polarity analyzed per image</small></div>
             <button className="primary-button engine-run" onClick={runImageEngine} disabled={processing}><WandSparkles size={15} />{processing ? "Building preview…" : "Rebuild cutout"}</button>
           </div>
           {engineError && <p className="engine-error" role="alert">{engineError}</p>}
@@ -184,13 +184,14 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="cutout-mode-tabs" role="group" aria-label="Preview mode">
                 <button className={previewMode === "SOURCE" ? "active" : ""} onClick={() => setPreviewMode("SOURCE")}>01 / ORIGINAL</button>
                 <button disabled={!activeVector} className={previewMode === "CUTOUT" ? "active" : ""} onClick={() => setPreviewMode("CUTOUT")}>02 / CUTOUT</button>
-                <button disabled={!activeVector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>03 / DEPTH</button>
+                <button disabled={!activeVector} className={previewMode === "PATH" ? "active" : ""} onClick={() => setPreviewMode("PATH")}>03 / PATH</button><button disabled={!activeVector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>04 / DEPTH</button>
               </div>
               <span className="cutout-live"><i /> LIVE DESIGN PREVIEW</span>
             </div>
             <div className={`cutout-stage ${previewMode === "SOURCE" ? "source-stage" : ""}`} style={{ "--material-color": material }}>
               {previewMode === "SOURCE" && previewUrl && <img className="cutout-source-image" src={previewUrl} alt={selected.name} />}
               {previewMode === "CUTOUT" && cutoutUrl && <div className="cutout-material-board"><img src={cutoutUrl} alt="Extracted transparent cutout preview" /></div>}
+              {previewMode === "PATH" && activeVector && <div className="path-preview"><img src={previewUrl} alt="" /><svg viewBox={`0 0 ${activeVector.width} ${activeVector.height}`} role="img" aria-label="Visual projected contour path overlay" preserveAspectRatio="xMidYMid meet"><path d={activeVector.pathData} fill="none" stroke="#05111c" strokeWidth="3.5" strokeLinejoin="round" /><path d={activeVector.pathData} fill="none" stroke="#50c7ff" strokeWidth="1.8" strokeDasharray="5 3" strokeLinejoin="round" /><path d={activeVector.pathData} fill="none" stroke="#e4f7ff" strokeWidth=".55" strokeDasharray="1 7" strokeLinecap="round" /></svg><span className="path-preview-tag">PROJECTED CONTOUR · VISUAL ONLY</span></div>}
               {previewMode === "3D" && activeVector && <svg viewBox={`0 -18 ${activeVector.width + 18} ${activeVector.height + 18}`} role="img" aria-label="Extruded depth preview of the extracted shape" className="engine-svg" preserveAspectRatio="xMidYMid meet">
                 {extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill="#155080" stroke="#8acaff" strokeWidth=".7" />)}
                 <path d={activeVector.pathData} fill="#dceeff" fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
@@ -201,13 +202,13 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="cutout-stats">
                 <div><span>BOUNDARIES</span><strong>{activeVector ? activeVector.contours.length : "—"}</strong></div>
                 <div><span>IMAGE SIZE</span><strong>{activeVector ? `${activeVector.width} × ${activeVector.height}` : "—"}</strong></div>
-                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div>
+                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div><div><span>AUTO THRESHOLD</span><strong>{activeVector ? activeVector.threshold : "—"}</strong></div><div><span>EDGE CONTRAST</span><strong>{activeVector ? activeVector.analysis?.contrast ?? "—" : "—"}</strong></div>
               </div>
               <div className="material-picker"><span>PREVIEW MATERIAL</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
             </div>
           </div>
           {activeVector && <div className="engine-export-row"><span>Transparent cutout + editable vector boundary ready</span><div className="cutout-export-actions"><button className="secondary-button" onClick={() => downloadText(createVectorSvg(activeVector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button><button className="secondary-button" onClick={() => { const url = URL.createObjectURL(cutoutBlob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${selected.name.replace(/\.[^.]+$/, "")}-cutout.png`; anchor.click(); URL.revokeObjectURL(url); }}><Download size={14} /> Export transparent PNG</button></div></div>}
-          <p className="preview-disclaimer">The cutout view shows the extracted pixels on a selectable material preview. The depth view is a visual extrusion of the traced boundary. Actual physical results can differ; this preview is not a machine-ready guarantee.</p>
+          <p className="preview-disclaimer">Automatic image analysis selects a foreground mask from image contrast and border polarity. PATH overlays the traced boundary as a visual projection only; it is not an offset cutter simulation, machine-ready toolpath, or guarantee of physical results.</p>
         </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
         <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
       </section>}
