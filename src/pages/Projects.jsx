@@ -1,39 +1,15 @@
+import { useRef, useState } from "react";
 import ProjectCard from "../components/ProjectCard";
-import { FolderPlus } from "lucide-react";
+import { Copy, FileDown, FileUp, FolderPlus, Pencil, Trash2 } from "lucide-react";
 
-export default function Projects({ projects, onOpenProject, onNewProject }) {
+export default function Projects({ projects, onOpenProject, onNewProject, onDeleteProject, onRenameProject, onDuplicateProject, onImportProject }) {
+  const importRef = useRef(null);
+  const [renamingId, setRenamingId] = useState(null);
+  const [renameDraft, setRenameDraft] = useState("");
   return (
     <div className="page-content">
-      <div className="page-heading">
-        <div>
-          <span className="eyebrow">YOUR WORKSPACE</span>
-          <h1>Projects</h1>
-          <p>Manage your CNC design projects.</p>
-        </div>
-
-        <button className="primary-button" onClick={onNewProject}>
-          <FolderPlus size={18} />
-          New Project
-        </button>
-      </div>
-
-      {projects.length ? (
-        <div className="project-grid">
-          {projects.map((project) => (
-            <ProjectCard
-              key={project.id}
-              project={project}
-              onOpen={() => onOpenProject(project)}
-            />
-          ))}
-        </div>
-      ) : (
-        <div className="empty-state">
-          <FolderPlus size={36} />
-          <h3>No projects yet</h3>
-          <p>Your projects will appear here.</p>
-        </div>
-      )}
+      <div className="page-heading"><div><span className="eyebrow">YOUR WORKSPACE</span><h2>Projects</h2><p>Your saved designs and documents, stored locally in this browser.</p></div><div className="heading-actions"><button className="secondary-button" onClick={() => importRef.current?.click()}><FileUp size={15} /> Import project</button><input ref={importRef} className="visually-hidden" type="file" accept=".json,.gclab.json" onChange={(event) => { const file = event.target.files?.[0]; if (file) onImportProject(file); event.target.value = ""; }} /><button className="primary-button" onClick={onNewProject}><FolderPlus size={17} /> New project</button></div></div>
+      {projects.length ? <div className="project-grid">{projects.map((project) => <div className="project-item" key={project.id}><ProjectCard project={project} onOpen={() => onOpenProject(project)} />{renamingId === project.id ? <form className="project-rename-form" onSubmit={(event) => { event.preventDefault(); onRenameProject(project.id, renameDraft); setRenamingId(null); }}><input autoFocus value={renameDraft} onChange={(event) => setRenameDraft(event.target.value)} aria-label="New project name"/><button type="submit" disabled={!renameDraft.trim()}>Save</button><button type="button" onClick={() => setRenamingId(null)}>Cancel</button></form> : <div className="project-management-actions"><button onClick={() => { setRenamingId(project.id); setRenameDraft(project.name); }} aria-label={`Rename ${project.name}`}><Pencil size={13} /> Rename</button><button onClick={() => onDuplicateProject(project.id)} aria-label={`Duplicate ${project.name}`}><Copy size={13} /> Duplicate</button><button onClick={() => { const blob = new Blob([JSON.stringify({ format: "gclab-project", version: 1, project }, null, 2)], { type: "application/json" }); const url = URL.createObjectURL(blob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${project.name}.gclab.json`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }}><FileDown size={13} /> Export</button><button className="danger" onClick={() => { if (window.confirm(`Delete "${project.name}"?`)) onDeleteProject(project.id); }} aria-label={`Delete ${project.name}`}><Trash2 size={13} /> Delete</button></div>}</div>)}</div> : <div className="empty-state"><FolderPlus size={36} /><h3>No projects yet</h3><p>Create a project and it will appear here.</p><button className="primary-button" onClick={onNewProject}>Create project</button></div>}
     </div>
   );
 }
