@@ -1,11 +1,21 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Code2, FileImage, FileText, FolderOpen, ImagePlus, Layers3, Search, Sparkles, UploadCloud, X } from "lucide-react";
+import { ArrowUpRight, Check, Code2, Download, FileImage, FileText, FolderOpen, ImagePlus, Layers3, Search, Sparkles, UploadCloud, X, WandSparkles } from "lucide-react";
 import { deleteUpload, listUploads, saveUpload } from "../lib/fileStore";
+import { processImageBlob, createVectorSvg, buildExtrusionFaces } from "../lib/imageEngine";
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function downloadText(content, filename, type = "image/svg+xml") {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
 }
 
 export default function Home({ onCreateProject, onDesign }) {
@@ -17,7 +27,11 @@ export default function Home({ onCreateProject, onDesign }) {
   const [previewUrl, setPreviewUrl] = useState("");
   const [previewMode, setPreviewMode] = useState("2D");
   const [saving, setSaving] = useState(false);
+  const [processing, setProcessing] = useState(false);
+  const [threshold, setThreshold] = useState(150);
+  const [vector, setVector] = useState(null);
   const [message, setMessage] = useState("Files are stored in this browser on this device.");
+  const [engineError, setEngineError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -35,6 +49,12 @@ export default function Home({ onCreateProject, onDesign }) {
     const url = URL.createObjectURL(selected.blob);
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
+  }, [selected]);
+
+  useEffect(() => {
+    setVector(null);
+    setEngineError("");
+    setPreviewMode("2D");
   }, [selected]);
 
   const visibleFiles = useMemo(() => {
@@ -69,11 +89,28 @@ export default function Home({ onCreateProject, onDesign }) {
     }
   }
 
+  async function runImageEngine() {
+    if (!selected?.blob) return;
+    setProcessing(true);
+    setEngineError("");
+    try {
+      const result = await processImageBlob(selected.blob, { threshold });
+      setVector(result);
+      setPreviewMode("2D");
+    } catch (error) {
+      setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
+    } finally {
+      setProcessing(false);
+    }
+  }
+
   async function removeFile(file) {
     await deleteUpload(file.id);
     setFiles((current) => current.filter((item) => item.id !== file.id));
     if (selected?.id === file.id) setSelected(null);
   }
+
+  const extrusionFaces = vector ? buildExtrusionFaces(vector.contours, 18) : [];
 
   return (
     <div className="page-content home-page">
@@ -84,8 +121,7 @@ export default function Home({ onCreateProject, onDesign }) {
           <p>Drop in an image or file and bring your next idea into the workspace.</p>
         </div>
         <div className="welcome-art" aria-hidden="true">
-          <div className="art-ring ring-one" />
-          <div className="art-ring ring-two" />
+          <div className="art-ring ring-one" /><div className="art-ring ring-two" />
           <div className="art-core"><Layers3 size={34} strokeWidth={1.5} /></div>
           <button className="welcome-float float-top" onClick={onDesign} aria-label="Open design workspace"><Code2 size={13} /><span>DESIGN</span><ArrowUpRight size={12} /></button>
           <button className="welcome-float float-bottom" onClick={onCreateProject} aria-label="Create a project"><FolderOpen size={13} /><span>CREATE</span><ArrowUpRight size={12} /></button>
@@ -106,12 +142,10 @@ export default function Home({ onCreateProject, onDesign }) {
           onDragLeave={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setDragging(false); }}
           onDrop={(event) => { event.preventDefault(); setDragging(false); importFiles(event.dataTransfer.files); }}
           onClick={() => inputRef.current?.click()}
-          role="button"
-          tabIndex={0}
-          onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); inputRef.current?.click(); } }}
+          role="button" tabIndex={0} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); inputRef.current?.click(); } }}
           aria-label="Upload or drop files into your library"
         >
-          <input ref={inputRef} className="visually-hidden" type="file" multiple onChange={(event) => importFiles(event.target.files)} />
+          <input ref={inputRef} className="visually-hidden" type="file" multiple accept="image/*,.nc,.gcode,.tap,.txt,.svg,.pdf" onChange={(event) => importFiles(event.target.files)} />
           <div className="drop-icon"><UploadCloud size={25} /></div>
           <div className="drop-copy"><strong>{saving ? "Saving your files…" : "Drag and drop files here"}</strong><span>Images, artwork, documents and project files</span></div>
           <span className="drop-browse"><ImagePlus size={15} /> Browse files</span>
@@ -124,34 +158,40 @@ export default function Home({ onCreateProject, onDesign }) {
           <div><span className="eyebrow">YOUR WORKSPACE</span><h2>File library <span className="file-count">{files.length}</span></h2></div>
           <label className="library-search"><Search size={15} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search your files…" aria-label="Search uploaded files" /></label>
         </div>
-        {visibleFiles.length ? (
-          <div className="library-grid">
-            {visibleFiles.map((file) => (
-              <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => setSelected(file)}>
-                <span className="library-file-icon">{file.type?.startsWith("image/") ? <FileImage size={19} /> : <FileText size={19} />}</span>
-                <span className="library-file-copy"><strong title={file.name}>{file.name}</strong><small>{formatSize(file.size)} · {file.type || "Unknown file"}</small></span>
-                <span className="library-file-check"><Check size={14} /></span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="library-empty"><FolderOpen size={22} /><strong>{query ? "No matching files" : "Your library is ready"}</strong><span>{query ? "Try another search." : "Drop your first file above to start building your library."}</span></div>
-        )}
+        {visibleFiles.length ? <div className="library-grid">
+          {visibleFiles.map((file) => (
+            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => setSelected(file)}>
+              <span className="library-file-icon">{file.type?.startsWith("image/") ? <FileImage size={19} /> : <FileText size={19} />}</span>
+              <span className="library-file-copy"><strong title={file.name}>{file.name}</strong><small>{formatSize(file.size)} · {file.type || "Unknown file"}</small></span>
+              <span className="library-file-check"><Check size={14} /></span>
+            </button>
+          ))}
+        </div> : <div className="library-empty"><FolderOpen size={22} /><strong>{query ? "No matching files" : "Your library is ready"}</strong><span>{query ? "Try another search." : "Drop your first file above to start building your library."}</span></div>}
       </section>
 
-      {selected && (
-        <section className="file-preview-panel">
-          <div className="preview-panel-heading"><div><span className="eyebrow">SELECTED FILE</span><h3>{selected.name}</h3></div><button className="preview-close" onClick={() => setSelected(null)} aria-label="Close preview"><X size={16} /></button></div>
-          {selected.type?.startsWith("image/") ? (
-            <>
-              <div className={`image-preview-stage ${previewMode === "3D" ? "preview-3d" : ""}`}>{previewUrl ? <img src={previewUrl} alt={selected.name} /> : null}</div>
-              <div className="preview-mode-switch"><span>IMAGE VIEW</span><div><button className={previewMode === "2D" ? "active" : ""} onClick={() => setPreviewMode("2D")}>2D</button><button className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>3D concept</button></div></div>
-              <p className="preview-disclaimer">2D shows your original image. 3D concept is a visual presentation only; image-to-geometry reconstruction is not implemented yet.</p>
-            </>
-          ) : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image preview is available for image files.</span></div>}
-          <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
-        </section>
-      )}
+      {selected && <section className="file-preview-panel">
+        <div className="preview-panel-heading"><div><span className="eyebrow">SELECTED FILE</span><h3>{selected.name}</h3></div><button className="preview-close" onClick={() => setSelected(null)} aria-label="Close preview"><X size={16} /></button></div>
+        {selected.type?.startsWith("image/") ? <>
+          <div className="engine-controls">
+            <div><span className="eyebrow">IMAGE ENGINE</span><strong>Convert pixels into editable paths</strong><small>Local processing · no upload to a server</small></div>
+            <label className="threshold-control">Detail threshold <strong>{threshold}</strong><input type="range" min="24" max="232" step="1" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+            <button className="primary-button engine-run" onClick={runImageEngine} disabled={processing}><WandSparkles size={15} />{processing ? "Processing…" : "Generate geometry"}</button>
+          </div>
+          {engineError && <p className="engine-error" role="alert">{engineError}</p>}
+          <div className="image-preview-stage engine-stage">
+            {vector ? <svg viewBox={`0 0 ${vector.width} ${vector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
+              {previewMode === "3D" && extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill={face.kind === "side" ? "#155080" : "#2d83c6"} stroke="#8acaff" strokeWidth=".7" />)}
+              <path d={vector.pathData} fill={previewMode === "3D" ? "#70bdff" : "#dceeff"} fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
+            </svg> : previewUrl ? <img src={previewUrl} alt={selected.name} /> : null}
+          </div>
+          <div className="preview-mode-switch"><span>{vector ? `${vector.contours.length} CONTOURS · ${vector.foregroundPixels.toLocaleString()} PIXELS` : "SOURCE IMAGE"}</span>
+            <div><button className={previewMode === "2D" ? "active" : ""} onClick={() => setPreviewMode("2D")}>2D VECTOR</button><button disabled={!vector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>3D MESH</button></div>
+          </div>
+          {vector && <div className="engine-export-row"><span>Vector geometry generated at {vector.width} × {vector.height}px</span><button className="secondary-button" onClick={() => downloadText(createVectorSvg(vector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button></div>}
+          <p className="preview-disclaimer">The 2D result is a threshold-based vector trace. The 3D view is an extruded visual mesh preview derived from those contours; it is a design representation, not machine-ready output.</p>
+        </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
+        <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
+      </section>}
     </div>
   );
 }

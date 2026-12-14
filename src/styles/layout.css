@@ -188,3 +188,22 @@
   .drop-browse { margin-left:59px; }
   .preview-file-actions { align-items:flex-start; flex-direction:column; }
 }
+
+
+/* Image engine workspace */
+.engine-controls { display:flex; align-items:center; gap:20px; flex-wrap:wrap; margin:0 0 13px; padding:14px; border:1px solid #294a69; border-radius:8px; background:linear-gradient(110deg,#0a1b2b,#0b2238); }
+.engine-controls > div:first-child { display:flex; flex:1 1 190px; flex-direction:column; gap:4px; }
+.engine-controls > div:first-child strong { color:#e5f2ff; font-size:12px; }
+.engine-controls > div:first-child small { color:#819bb5; font-size:9px; }
+.threshold-control { display:flex; flex:1 1 150px; flex-direction:column; gap:7px; color:#9bb5ce; font-size:9px; }
+.threshold-control strong { color:#a9d8ff; }
+.threshold-control input { width:100%; accent-color:#2996f5; }
+.engine-run { min-height:35px; white-space:nowrap; }
+.engine-run:disabled { opacity:.6; cursor:wait; }
+.engine-stage { min-height:260px; }
+.engine-svg { display:block; width:100%; max-width:100%; height:300px; overflow:visible; }
+.engine-error { margin:0 0 10px; color:#ff9a9a; font-size:10px; }
+.engine-export-row { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:12px; color:#8ba6c0; font-size:9px; }
+.engine-export-row .secondary-button { min-height:31px; }
+.preview-mode-switch button:disabled { opacity:.4; cursor:not-allowed; }
+@media(max-width:600px) { .engine-controls { align-items:stretch; flex-direction:column; gap:13px; } .engine-export-row { align-items:flex-start; flex-direction:column; } }

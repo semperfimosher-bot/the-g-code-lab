@@ -1,0 +1,56 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { buildExtrusionFaces, createVectorSvg, vectorizePixelData } from "../src/lib/imageEngine.js";
+
+function rgbaFromRows(rows) {
+  const height = rows.length;
+  const width = rows[0].length;
+  const data = new Uint8ClampedArray(width * height * 4);
+  rows.forEach((row, y) => row.split("").forEach((value, x) => {
+    const offset = (y * width + x) * 4;
+    const shade = value === "#" ? 0 : 255;
+    data[offset] = shade;
+    data[offset + 1] = shade;
+    data[offset + 2] = shade;
+    data[offset + 3] = 255;
+  }));
+  return { data, width, height };
+}
+
+test("traces a solid rectangle into one closed contour", () => {
+  const result = vectorizePixelData({ ...rgbaFromRows(["....", ".##.", ".##.", "...."]), threshold: 150 });
+  assert.equal(result.foregroundPixels, 4);
+  assert.equal(result.contours.length, 1);
+  assert.equal(result.contours[0].length, 4);
+  assert.match(result.pathData, /^M /);
+});
+
+test("keeps separated shapes as separate contours", () => {
+  const result = vectorizePixelData({ ...rgbaFromRows(["#...#", ".....", "....."]), threshold: 150 });
+  assert.equal(result.contours.length, 0, "isolated single pixels are intentionally filtered as noise");
+  const larger = vectorizePixelData({ ...rgbaFromRows(["##..##", "##..##"]), threshold: 150 });
+  assert.equal(larger.contours.length, 2);
+});
+
+test("threshold controls which pixels are foreground", () => {
+  const pixels = rgbaFromRows(["#..."]);
+  assert.equal(vectorizePixelData({ ...pixels, threshold: 0 }).foregroundPixels, 0);
+  assert.equal(vectorizePixelData({ ...pixels, threshold: 1 }).foregroundPixels, 1);
+});
+
+test("rejects malformed image data", () => {
+  assert.throws(() => vectorizePixelData({ data: [], width: 2, height: 2 }), /RGBA/);
+});
+
+test("builds side faces for an extruded contour", () => {
+  const faces = buildExtrusionFaces([[[0, 0], [4, 0], [4, 4], [0, 4]]], 10);
+  assert.equal(faces.length, 4);
+  assert.deepEqual(faces[0].points, [[0, 0], [4, 0], [14, -7], [10, -7]]);
+});
+
+test("exports a valid SVG document wrapper", () => {
+  const vector = vectorizePixelData({ ...rgbaFromRows(["##", "##"]), threshold: 150 });
+  const svg = createVectorSvg(vector);
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.match(svg, /<path d="M /);
+});
