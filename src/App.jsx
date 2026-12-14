@@ -35,20 +35,23 @@ export default function App() {
 
   const activeProject = projects.find((project) => project.id === activeId) ?? null;
 
-  function createProject() {
-    const name = window.prompt("Name your project");
+  function createProject(nameFromImport) {
+    const name = nameFromImport ?? window.prompt("Name your project");
     if (!name?.trim()) return;
-    const project = { id: makeId(), name: name.trim(), type: "Design project", updated: "Just now", code: "" };
+    const project = {
+      id: makeId(), name: name.trim(), type: "Design project",
+      createdAt: Date.now(), updatedAt: Date.now(), code: "", artwork: [],
+    };
     setProjects((current) => [project, ...current]);
     setActiveId(project.id);
     setPage("Editor");
   }
 
-  function updateCode(code) {
+  function updateProject(patch) {
     if (!activeId) return;
-    setProjects((current) => current.map((project) =>
-      project.id === activeId ? { ...project, code, updated: "Saved just now" } : project,
-    ));
+    setProjects((current) => current.map((project) => project.id === activeId
+      ? { ...project, ...patch, updatedAt: Date.now() }
+      : project));
   }
 
   function openProject(project) {
@@ -68,11 +71,41 @@ export default function App() {
     }
   }
 
+  function renameProject(id) {
+    const project = projects.find((item) => item.id === id);
+    if (!project) return;
+    const name = window.prompt("Rename project", project.name);
+    if (name?.trim()) setProjects((current) => current.map((item) =>
+      item.id === id ? { ...item, name: name.trim(), updatedAt: Date.now() } : item));
+  }
+
+  function duplicateProject(id) {
+    const source = projects.find((item) => item.id === id);
+    if (!source) return;
+    const copy = { ...source, id: makeId(), name: `${source.name} copy`, createdAt: Date.now(), updatedAt: Date.now(), artwork: [...(source.artwork ?? [])] };
+    setProjects((current) => [copy, ...current]);
+  }
+
+  function importProject(file) {
+    file.text().then((contents) => {
+      try {
+        const parsed = JSON.parse(contents);
+        if (!parsed || parsed.format !== "gclab-project" || !parsed.project?.name) throw new Error("Invalid project file");
+        const imported = { ...parsed.project, id: makeId(), createdAt: Date.now(), updatedAt: Date.now(), artwork: Array.isArray(parsed.project.artwork) ? parsed.project.artwork : [] };
+        setProjects((current) => [imported, ...current]);
+        setActiveId(imported.id);
+        setPage("Editor");
+      } catch {
+        window.alert("That file is not a valid G Code Lab project.");
+      }
+    });
+  }
+
   const content = {
-    Home: <Home onCreateProject={createProject} onDesign={() => setPage("Editor")} />,
-    Projects: <Projects projects={projects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} />,
+    Home: <Home onCreateProject={createProject} onDesign={() => activeProject ? setPage("Editor") : createProject()} />,
+    Projects: <Projects projects={projects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} onRenameProject={renameProject} onDuplicateProject={duplicateProject} onImportProject={importProject} />,
     "CNC Machines": <CncMachines machines={machines} onChange={setMachines} />,
-    Editor: <Editor key={activeProject?.id ?? "no-project"} project={activeProject} onCodeChange={updateCode} onNewProject={createProject} />,
+    Editor: <Editor key={activeProject?.id ?? "no-project"} project={activeProject} onUpdateProject={updateProject} onNewProject={createProject} />,
     Settings: <SettingsPage projectCount={projects.length} machineCount={machines.length} />,
   };
 
