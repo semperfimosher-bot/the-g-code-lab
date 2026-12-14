@@ -1,20 +1,9 @@
-import { Search } from "lucide-react";
-
-export default function Topbar({ search, onSearch, page }) {
+export default function Topbar({ page }) {
   return (
     <header className="topbar">
       <div className="topbar-heading">
         <span className="topbar-kicker">THE G CODE LAB</span>
         <h1 className="topbar-title">{page === "Home" ? "Welcome to The G Code Lab" : page}</h1>
-      </div>
-      <div className="topbar-actions">
-        {page !== "Settings" && (
-          <label className="search-box">
-            <Search size={16} />
-            <input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search projects" aria-label="Search projects" />
-            <kbd>/</kbd>
-          </label>
-        )}
       </div>
     </header>
   );
