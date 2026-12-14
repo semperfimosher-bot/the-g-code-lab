@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { Braces, Check, Code2, Download, FileUp, Layers3, Search, Save, Box } from "lucide-react";
+import { Braces, Code2, Download, FileUp, Layers3, Search, Save, Box } from "lucide-react";
 import DrawingCanvas from "../components/DrawingCanvas";
 
 const languages = ["txt", "js", "jsx", "ts", "tsx", "html", "css", "json", "md"];
