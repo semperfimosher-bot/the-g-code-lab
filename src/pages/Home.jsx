@@ -185,7 +185,7 @@ export default function Home({ onCreateProject, onDesign }) {
       </section>
 
       {selected && <section className="file-preview-panel">
-        <div className="preview-panel-heading"><div><span className="eyebrow">SELECTED FILE</span><h3>{selected.name}</h3></div><button className="preview-close" onClick={() => setSelected(null)} aria-label="Close preview"><X size={16} /></button></div>
+        <div className="preview-panel-heading"><div><span className="eyebrow">SELECTED FILE</span><h3>{selected.name}</h3></div><div className="preview-panel-actions">{selected.type?.startsWith("image/") && <button className="primary-button" onClick={() => onCreateProject(selected.name.replace(/\.[^.]+$/, ""), { artwork: [{ id: "library-" + selected.id, type: "image", x: 150, y: 100, width: 700, height: 450, uploadId: selected.id, name: selected.name }] })}><Layers3 size={14}/> Open in 2D editor</button>}<button className="preview-close" onClick={() => setSelected(null)} aria-label="Close preview"><X size={16} /></button></div></div>
         {selected.type?.startsWith("image/") ? <>
           <div className="engine-controls">
             <div><span className="eyebrow">IMAGE REFORM STUDIO</span><strong>Preview the extracted shape</strong><small>Local pixel analysis · editable vector boundary</small></div>
