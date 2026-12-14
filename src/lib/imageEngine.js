@@ -81,7 +81,7 @@ export function vectorizePixelData({ data, width, height, threshold = 150, inver
     const alpha = data[offset + 3] / 255;
     const luminance = (data[offset] * 0.2126 + data[offset + 1] * 0.7152 + data[offset + 2] * 0.0722);
     const composited = luminance * alpha + 255 * (1 - alpha);
-    if (alpha > 0.08 && (invert ? composited >= safeThreshold : composited <= safeThreshold)) {
+    if (alpha > 0.08 && (invert ? composited > safeThreshold : composited <= safeThreshold)) {
       mask[pixel] = 1;
       foregroundPixels += 1;
     }
@@ -120,7 +120,7 @@ export function analyzePixelData({ data, width, height }) {
     if (variance > bestVariance) { bestVariance = variance; threshold = i; }
   }
   const borderMean = borderTotal / Math.max(1, borderCount);
-  return { threshold, invert: borderMean < threshold, borderMean: Math.round(borderMean), contrast: Math.round(Math.sqrt(Math.max(0, bestVariance) / Math.max(1, total))) };
+  return { threshold, invert: borderMean <= threshold, borderMean: Math.round(borderMean), contrast: Math.round(Math.sqrt(Math.max(0, bestVariance) / Math.max(1, total))) };
 }
 
 export async function processImageBlob(blob, { threshold = null, maxDimension = MAX_DIMENSION } = {}) {
