@@ -16,7 +16,7 @@ export default function Home({ onCreateProject, onDesign }) {
   const [query, setQuery] = useState("");
   const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [previewMode, setPreviewMode] = useState("2D");
+  const [previewMode, setPreviewMode] = useState("SOURCE");
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
   
@@ -64,6 +64,8 @@ export default function Home({ onCreateProject, onDesign }) {
       const all = await listUploads();
       setFiles(all);
       setSelected(saved.find((file) => file.type?.startsWith("image/")) ?? saved[0] ?? null);
+      setPreviewMode("SOURCE");
+      setAdjustments({ brightness: 100, contrast: 100, saturation: 100 });
       if (navigator.storage?.persist) {
         const persistent = await navigator.storage.persist();
         setMessage(persistent
@@ -115,7 +117,7 @@ export default function Home({ onCreateProject, onDesign }) {
       const url = URL.createObjectURL(edited);
       const anchor = document.createElement("a");
       anchor.href = url;
-      anchor.download = `${selected.name.replace(/\\.[^.]+$/, "")}-edited.png`;
+      anchor.download = `${selected.name.replace(/\.[^.]+$/, "")}-edited.png`;
       anchor.click();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
     } catch (error) {
@@ -171,7 +173,7 @@ export default function Home({ onCreateProject, onDesign }) {
         </div>
         {visibleFiles.length ? <div className="library-grid">
           {visibleFiles.map((file) => (
-            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => { setSelected(file); setPreviewMode("SOURCE"); setCutoutBlob(null); setEngineError(""); }}>
+            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => { setSelected(file); setPreviewMode("SOURCE"); setCutoutBlob(null); setVector(null); setAdjustments({ brightness: 100, contrast: 100, saturation: 100 }); setEngineError(""); }}>
               <span className="library-file-icon">{file.type?.startsWith("image/") ? <FileImage size={19} /> : <FileText size={19} />}</span>
               <span className="library-file-copy"><strong title={file.name}>{file.name}</strong><small>{formatSize(file.size)} · {file.type || "Unknown file"}</small></span>
               <span className="library-file-check"><Check size={14} /></span>
@@ -200,21 +202,21 @@ export default function Home({ onCreateProject, onDesign }) {
             <div className={`cutout-stage ${previewMode === "SOURCE" ? "source-stage" : ""}`} style={{ "--material-color": material }}>
               {previewMode === "SOURCE" && previewUrl && <img className="cutout-source-image" src={previewUrl} alt={selected.name} style={{ filter: imageFilter }} />}
               {previewMode === "CUTOUT" && cutoutUrl && <div className="cutout-material-board"><img src={cutoutUrl} alt="Extracted transparent cutout preview" style={{ filter: imageFilter }} /></div>}
-              {!activeVector && previewMode !== "SOURCE" && <div className="cutout-placeholder"><WandSparkles size={24} /><strong>Your cutout preview appears here</strong><span>Rebuild cutout to extract the shape and create its depth view.</span></div>}
+              {!activeVector && previewMode !== "SOURCE" && <div className="cutout-placeholder"><WandSparkles size={24} /><strong>Your cutout preview appears here</strong><span>Rebuild cutout to create a transparent artwork preview.</span></div>}
             </div>
             <div className="cutout-inspector">
               <div className="cutout-stats">
                 <div><span>IMAGE SIZE</span><strong>{activeVector ? `${activeVector.width} × ${activeVector.height}` : "—"}</strong></div>
-                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div><div><span>AUTO THRESHOLD</span><strong>{activeVector ? activeVector.threshold : "—"}</strong></div><div><span>EDGE CONTRAST</span><strong>{activeVector ? activeVector.analysis?.contrast ?? "—" : "—"}</strong></div>
+                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div><div><span>AUTO SELECTION</span><strong>{activeVector ? activeVector.threshold : "—"}</strong></div><div><span>EDGE CONTRAST</span><strong>{activeVector ? activeVector.analysis?.contrast ?? "—" : "—"}</strong></div>
               </div>
               <div className="material-picker"><span>PREVIEW BACKDROP</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
             </div>
           </div>
-          {activeVector && <div className="artwork-adjustments">
+          <div className="artwork-adjustments">
             <div className="artwork-adjustments-heading"><div><span className="eyebrow">IMAGE FINISH</span><strong>Fine-tune your artwork</strong><small>Adjust the visual preview, then export a fresh PNG.</small></div><button className="secondary-button" onClick={() => setAdjustments({ brightness: 100, contrast: 100, saturation: 100 })}><RotateCcw size={13} /> Reset</button></div>
             <div className="artwork-sliders">{[["brightness", "Brightness"], ["contrast", "Contrast"], ["saturation", "Saturation"]].map(([key, label]) => <label key={key}><span>{label}<strong>{normalizedAdjustments[key]}%</strong></span><input type="range" min="0" max="200" value={normalizedAdjustments[key]} onChange={(event) => setAdjustments((current) => ({ ...current, [key]: Number(event.target.value) }))} /></label>)}</div>
-          </div>}
-          {activeVector && <div className="engine-export-row"><span>Artwork preview ready · local PNG export</span><div className="cutout-export-actions"><button className="secondary-button" onClick={() => { const url = URL.createObjectURL(cutoutBlob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${selected.name.replace(/\\.[^.]+$/, "")}-cutout.png`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }}><Download size={14} /> Export transparent PNG</button><button className="secondary-button" onClick={exportEditedImage}><Download size={14} /> Export edited PNG</button></div></div>}
+          </div>
+          <div className="engine-export-row"><span>Artwork preview ready · local PNG export</span><div className="cutout-export-actions">{activeVector && <button className="secondary-button" onClick={() => { const url = URL.createObjectURL(cutoutBlob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${selected.name.replace(/\.[^.]+$/, "")}-cutout.png`; anchor.click(); window.setTimeout(() => URL.revokeObjectURL(url), 1000); }}><Download size={14} /> Export transparent PNG</button>}<button className="secondary-button" onClick={exportEditedImage}><Download size={14} /> Export edited PNG</button></div></div>}
           <p className="preview-disclaimer">Image adjustments are visual artwork edits. The cutout is a contrast-based transparency preview and may need manual review on complex images.</p>
         </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
         <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>

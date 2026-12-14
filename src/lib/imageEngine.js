@@ -1,74 +1,5 @@
 const MAX_DIMENSION = 240;
 
-function pointKey(point) {
-  return `${point[0]},${point[1]}`;
-}
-
-function polygonArea(points) {
-  let area = 0;
-  for (let index = 0; index < points.length; index += 1) {
-    const current = points[index];
-    const next = points[(index + 1) % points.length];
-    area += current[0] * next[1] - next[0] * current[1];
-  }
-  return Math.abs(area / 2);
-}
-
-function simplifyOrthogonalLoop(points) {
-  if (points.length < 4) return points;
-  return points.filter((point, index) => {
-    const previous = points[(index - 1 + points.length) % points.length];
-    const next = points[(index + 1) % points.length];
-    return (previous[0] === point[0] && point[0] === next[0])
-      || (previous[1] === point[1] && point[1] === next[1])
-      ? false : true;
-  });
-}
-
-function traceMask(mask, width, height) {
-  const edges = [];
-  const isOn = (x, y) => x >= 0 && y >= 0 && x < width && y < height && mask[y * width + x];
-  for (let y = 0; y < height; y += 1) {
-    for (let x = 0; x < width; x += 1) {
-      if (!isOn(x, y)) continue;
-      if (!isOn(x, y - 1)) edges.push({ a: [x, y], b: [x + 1, y] });
-      if (!isOn(x + 1, y)) edges.push({ a: [x + 1, y], b: [x + 1, y + 1] });
-      if (!isOn(x, y + 1)) edges.push({ a: [x + 1, y + 1], b: [x, y + 1] });
-      if (!isOn(x - 1, y)) edges.push({ a: [x, y + 1], b: [x, y] });
-    }
-  }
-  const starts = new Map();
-  edges.forEach((edge, index) => {
-    const key = pointKey(edge.a);
-    if (!starts.has(key)) starts.set(key, []);
-    starts.get(key).push(index);
-  });
-  const used = new Uint8Array(edges.length);
-  const contours = [];
-  for (let edgeIndex = 0; edgeIndex < edges.length; edgeIndex += 1) {
-    if (used[edgeIndex]) continue;
-    const contour = [];
-    let current = edgeIndex;
-    const first = pointKey(edges[current].a);
-    let guard = 0;
-    while (!used[current] && guard <= edges.length) {
-      guard += 1;
-      const edge = edges[current];
-      used[current] = 1;
-      contour.push(edge.a);
-      const endKey = pointKey(edge.b);
-      if (endKey === first) break;
-      const candidates = starts.get(endKey) ?? [];
-      const next = candidates.find((candidate) => !used[candidate]);
-      if (next === undefined) break;
-      current = next;
-    }
-    const simplified = simplifyOrthogonalLoop(contour);
-    if (simplified.length >= 4 && polygonArea(simplified) >= 2) contours.push(simplified);
-  }
-  return contours;
-}
-
 export function vectorizePixelData({ data, width, height, threshold = 150, invert = false }) {
   if (!data || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) {
     throw new TypeError("Pixel data must contain width × height RGBA values.");
@@ -86,9 +17,7 @@ export function vectorizePixelData({ data, width, height, threshold = 150, inver
       foregroundPixels += 1;
     }
   }
-  const contours = traceMask(mask, width, height);
-  const pathData = contours.map((contour) => `M ${contour.map((point) => point.join(" ")).join(" L ")} Z`).join(" ");
-  return { width, height, threshold: safeThreshold, invert, foregroundPixels, contours, pathData, mask };
+  return { width, height, threshold: safeThreshold, invert, foregroundPixels, mask };
 }
 
 
@@ -145,7 +74,7 @@ export async function processImageBlob(blob, { threshold = null, maxDimension = 
     const analysis = analyzePixelData({ data: pixels.data, width, height });
     const result = vectorizePixelData({ data: pixels.data, width, height, threshold: threshold ?? analysis.threshold, invert: threshold === null ? analysis.invert : false });
     result.analysis = { ...analysis, mode: threshold === null ? "AUTO" : "MANUAL" };
-    if (!result.contours.length) {
+    if (!result.foregroundPixels) {
       throw new Error("No clear foreground shape was detected. Try an image with a more distinct subject and background.");
     }
     return result;
@@ -153,28 +82,6 @@ export async function processImageBlob(blob, { threshold = null, maxDimension = 
     bitmap.close();
   }
 }
-
-export function createVectorSvg(vector) {
-  const path = vector.pathData || "";
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${vector.width} ${vector.height}" width="${vector.width}" height="${vector.height}"><title>G Code Lab vector trace</title><path d="${path}" fill="#111827" fill-rule="evenodd" stroke="#111827" stroke-linejoin="round"/></svg>`;
-}
-
-export function buildExtrusionFaces(contours, depth = 18) {
-  const offset = [depth, -Math.round(depth * 0.72)];
-  const faces = [];
-  contours.forEach((contour) => {
-    for (let index = 0; index < contour.length; index += 1) {
-      const a = contour[index];
-      const b = contour[(index + 1) % contour.length];
-      faces.push({
-        kind: "side",
-        points: [a, b, [b[0] + offset[0], b[1] + offset[1]], [a[0] + offset[0], a[1] + offset[1]]],
-      });
-    }
-  });
-  return faces;
-}
-
 
 export async function createCutoutPng(blob, vector) {
   if (!(blob instanceof Blob) || !vector?.mask || vector.mask.length !== vector.width * vector.height) {
