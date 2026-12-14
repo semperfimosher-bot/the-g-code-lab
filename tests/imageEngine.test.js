@@ -48,7 +48,14 @@ test("builds side faces for an extruded contour", () => {
   assert.deepEqual(faces[0].points, [[0, 0], [4, 0], [14, -7], [10, -7]]);
 });
 
-test("retains a binary cutout mask matching the foreground pixel count", () => {\n  const result = vectorizePixelData({ ...rgbaFromRows(["##", ".."]), threshold: 150 });\n  assert.equal(result.mask.length, 4);\n  assert.deepEqual(Array.from(result.mask), [1, 1, 0, 0]);\n  assert.equal(result.mask.reduce((sum, value) => sum + value, 0), result.foregroundPixels);\n});\n\ntest("exports a valid SVG document wrapper", () => {
+test("retains a binary cutout mask matching the foreground pixel count", () => {
+  const result = vectorizePixelData({ ...rgbaFromRows(["##", ".."]), threshold: 150 });
+  assert.equal(result.mask.length, 4);
+  assert.deepEqual(Array.from(result.mask), [1, 1, 0, 0]);
+  assert.equal(result.mask.reduce((sum, value) => sum + value, 0), result.foregroundPixels);
+});
+
+test("exports a valid SVG document wrapper", () => {
   const vector = vectorizePixelData({ ...rgbaFromRows(["##", "##"]), threshold: 150 });
   const svg = createVectorSvg(vector);
   assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);

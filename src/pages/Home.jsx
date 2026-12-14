@@ -93,10 +93,13 @@ export default function Home({ onCreateProject, onDesign }) {
     setEngineError("");
     try {
       const result = await processImageBlob(selected.blob, { threshold });
+      const cutout = await createCutoutPng(selected.blob, result);
+      setCutoutBlob(cutout);
       setVector({ ...result, fileId: selected.id });
-      setPreviewMode("2D");
+      setPreviewMode("CUTOUT");
     } catch (error) {
-      setCutoutBlob(null);\n      setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
+      setCutoutBlob(null);
+      setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
     } finally {
       setProcessing(false);
     }
