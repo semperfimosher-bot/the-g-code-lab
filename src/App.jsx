@@ -69,7 +69,7 @@ export default function App() {
   }
 
   const content = {
-    Home: <Home onNewProject={createProject} />,
+    Home: <Home onCreateProject={createProject} onDesign={() => setPage("Editor")} />,
     Projects: <Projects projects={projects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} />,
     "CNC Machines": <CncMachines machines={machines} onChange={setMachines} />,
     Editor: <Editor key={activeProject?.id ?? "no-project"} project={activeProject} onCodeChange={updateCode} onNewProject={createProject} />,
