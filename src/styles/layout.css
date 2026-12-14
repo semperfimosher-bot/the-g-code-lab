@@ -1,0 +1,281 @@
+.app-shell {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--charcoal);
+}
+
+.sidebar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 var(--sidebar-width);
+  height: 100%;
+  padding: 24px 16px 16px;
+  background: #100f0f9d;
+  border-right: 1px solid var(--border);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 6px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.brand-logo {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 11px;
+  color: white;
+  font-size: 25px;
+  font-weight: 800;
+  background: linear-gradient(145deg, #168fff, #0755c9);
+  box-shadow: 0 0 18px #087bff35;
+}
+
+.brand-name {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  letter-spacing: 0.6px;
+}
+
+.brand-name strong {
+  color: var(--white);
+  font-size: 15px;
+}
+
+.brand-name span {
+  color: var(--chrome);
+  font-size: 9px;
+  letter-spacing: 1.5px;
+}
+
+.sidebar-section {
+  padding-top: 30px;
+}
+
+.sidebar-label {
+  display: block;
+  margin: 0 10px 13px;
+  color: #7389a6;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1.4px;
+}
+
+.navigation {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  color: #9eafc4;
+  background: transparent;
+  text-align: left;
+  font-size: 13px;
+  transition: 160ms ease;
+}
+
+.nav-item:hover {
+  color: white;
+  background: #ffffff0b;
+}
+
+.nav-item.active {
+  color: white;
+  background: #142d4c;
+  box-shadow: inset 3px 0 var(--blue);
+}
+
+.nav-item.active svg {
+  color: #43a0ff;
+}
+
+.sidebar-bottom {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+.sidebar-version {
+  padding: 14px 10px 0;
+  color: #657990;
+  font-size: 9px;
+  letter-spacing: 0.7px;
+}
+
+.main-area {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0d00ffbe;
+}
+
+
+.circuit-background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #02082D;
+}
+
+.circuit-background svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+
+.topbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: 0 0 var(--topbar-height);
+  gap: 20px;
+  padding: 0 var(--page-padding);
+  background: #101923eF;
+  border-bottom: 1px solid var(--border);
+}
+
+.page-container {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+
+.page-content {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: var(--page-padding);
+}
+
+.home-page {
+  min-height: 100%;
+}
+
+.welcome-section,
+.page-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-bottom: 36px;
+}
+
+.section {
+  margin-top: 34px;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.section-heading > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.project-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.quick-machine {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 28px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #1b2633d9;
+}
+
+.editor-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+}
+
+@media (max-width: 1050px) {
+  .project-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .editor-options {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    flex-basis: 72px;
+    padding-inline: 10px;
+  }
+
+  .brand-name,
+  .sidebar-label,
+  .nav-item span,
+  .sidebar-version {
+    display: none;
+  }
+
+  .brand {
+    justify-content: center;
+    padding-inline: 0;
+  }
+
+  .nav-item {
+    justify-content: center;
+    padding: 0;
+  }
+
+  .topbar {
+    padding-inline: 14px;
+  }
+
+  .page-content {
+    padding: 18px;
+  }
+
+  .welcome-section,
+  .page-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .project-grid {
+    grid-template-columns: 1fr;
+  }
+}
