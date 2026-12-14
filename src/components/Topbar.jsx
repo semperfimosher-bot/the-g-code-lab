@@ -4,7 +4,7 @@ export default function Topbar({ search, onSearch, page }) {
   return (
     <header className="topbar">
       <div className="topbar-heading">
-        <span className="topbar-kicker">THE G CODE LAB / WORKSPACE</span>
+        <span className="topbar-kicker">THE G CODE LAB</span>
         <h1 className="topbar-title">{page === "Home" ? "Welcome to The G Code Lab" : page}</h1>
       </div>
       <div className="topbar-actions">
