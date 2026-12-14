@@ -1,4 +1,5 @@
-import { useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { getUpload, saveUpload } from "../lib/fileStore";
 import { Circle, ImagePlus, Minus, MousePointer2, Square, Type, Trash2 } from "lucide-react";
 
 const makeId = () => globalThis.crypto?.randomUUID?.() ?? `shape-${Date.now()}`;
@@ -8,6 +9,25 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   const [selectedId, setSelectedId] = useState(null);
   const [color, setColor] = useState("#48a8ff");
   const [status, setStatus] = useState("Choose a tool, then click the canvas to add an element.");
+  const [resolvedImages, setResolvedImages] = useState({});
+  const imageRefs = useMemo(() => artwork.filter((item) => item.type === "image" && item.uploadId).map((item) => item.id + ":" + item.uploadId).join("|"), [artwork]);
+
+  useEffect(() => {
+    let active = true;
+    const urls = [];
+    Promise.all(artwork.filter((item) => item.type === "image" && item.uploadId).map(async (item) => {
+      try {
+        const record = await getUpload(item.uploadId);
+        if (!record?.blob) return null;
+        const url = URL.createObjectURL(record.blob);
+        urls.push(url);
+        return [item.id, url];
+      } catch { return null; }
+    })).then((entries) => {
+      if (active) setResolvedImages(Object.fromEntries(entries.filter(Boolean)));
+    });
+    return () => { active = false; urls.forEach((url) => URL.revokeObjectURL(url)); };
+  }, [imageRefs]);
   const imageInput = useRef(null);
   const drag = useRef(null);
 
@@ -59,13 +79,19 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   async function addImage(event) {
     const file = event.target.files?.[0];
     if (!file) return;
-    if (!file.type.startsWith("image/")) { setStatus("Choose an image file."); return; }
-    if (file.size > 512 * 1024) { setStatus("Choose an image smaller than 512 KB so the project remains easy to store and share."); return; }
-    const data = await new Promise((resolve, reject) => {
-      const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file);
-    });
-    const item = { id: makeId(), type: "image", x: 280, y: 175, width: 440, height: 285, src: data, name: file.name };
-    onChange([...artwork, item]); setSelectedId(item.id); setStatus(`Added ${file.name} to the drawing.`); event.target.value = "";
+    if (!file.type.startsWith("image/")) { setStatus("Choose an image file."); event.target.value = ""; return; }
+    try {
+      setStatus("Adding image to your local library…");
+      const record = await saveUpload(file);
+      const item = { id: makeId(), type: "image", x: 150, y: 100, width: 700, height: 450, uploadId: record.id, name: file.name };
+      onChange([...artwork, item]);
+      setSelectedId(item.id);
+      setStatus("Added " + file.name + " from your local image library.");
+    } catch {
+      setStatus("Could not save this image. Check your browser storage space and try again.");
+    } finally {
+      event.target.value = "";
+    }
   }
 
   function updateSelected(patch) {
@@ -101,7 +127,7 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
             if (item.type === "ellipse") return <g key={item.id} {...common}><ellipse cx={item.x + item.width / 2} cy={item.y + item.height / 2} rx={item.width / 2} ry={item.height / 2} fill={item.color} fillOpacity=".18" stroke={item.color} strokeWidth="4" /><ellipse cx={item.x + item.width / 2} cy={item.y + item.height / 2} rx={item.width / 2 + 5} ry={item.height / 2 + 5} fill="none" stroke={outline} strokeDasharray="7 5" /></g>;
             if (item.type === "line") return <line key={item.id} {...common} x1={item.x1} y1={item.y1} x2={item.x2} y2={item.y2} stroke={item.color} strokeWidth="5" strokeLinecap="round" />;
             if (item.type === "text") return <text key={item.id} {...common} x={item.x} y={item.y} fill={item.color} fontSize={item.size} fontWeight="600">{item.text}</text>;
-            if (item.type === "image") return <image key={item.id} {...common} href={item.src} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="xMidYMid meet" />;
+            if (item.type === "image") return <image key={item.id} {...common} href={item.src || resolvedImages[item.id] || ""} x={item.x} y={item.y} width={item.width} height={item.height} preserveAspectRatio="xMidYMid meet" />;
             return null;
           })}
           {selected && <text x="18" y="28" fill="#a8c9e8" fontSize="13">SELECTED · {selected.type.toUpperCase()}</text>}
