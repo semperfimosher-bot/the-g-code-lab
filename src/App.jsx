@@ -10,6 +10,7 @@ import SettingsPage from "./pages/Settings";
 
 const PROJECTS_KEY = "g-code-lab-projects-v2";
 const MACHINES_KEY = "g-code-lab-machine-profiles";
+const ACTIVE_PROJECT_KEY = "g-code-lab-active-project";
 
 function readStorage(key, fallback) {
   try {
@@ -28,19 +29,27 @@ export default function App() {
   const [page, setPage] = useState("Home");
   const [projects, setProjects] = useState(() => readStorage(PROJECTS_KEY, []));
   const [machines, setMachines] = useState(() => readStorage(MACHINES_KEY, []));
-  const [activeId, setActiveId] = useState(null);
+  const [activeId, setActiveId] = useState(() => readStorage(ACTIVE_PROJECT_KEY, null));
+  const [storageWarning, setStorageWarning] = useState("");
 
-  useEffect(() => localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)), [projects]);
-  useEffect(() => localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)), [machines]);
+  useEffect(() => {
+    try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(projects)); setStorageWarning(""); }
+    catch { setStorageWarning("Project storage is full or unavailable. Export your work to keep a backup."); }
+  }, [projects]);
+  useEffect(() => { try { localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)); } catch { /* optional profile cache */ } }, [machines]);
+  useEffect(() => {
+    try { if (activeId) localStorage.setItem(ACTIVE_PROJECT_KEY, JSON.stringify(activeId)); else localStorage.removeItem(ACTIVE_PROJECT_KEY); }
+    catch { /* selection can be restored manually */ }
+  }, [activeId]);
 
   const activeProject = projects.find((project) => project.id === activeId) ?? null;
 
-  function createProject(nameFromImport) {
-    const name = nameFromImport ?? window.prompt("Name your project");
-    if (!name?.trim()) return;
+  function createProject(nameFromImport, initialData = {}) {
+    const name = (nameFromImport || ("Untitled project " + (projects.length + 1))).trim();
     const project = {
-      id: makeId(), name: name.trim(), type: "Design project",
+      id: makeId(), name, type: "Design project",
       createdAt: Date.now(), updatedAt: Date.now(), code: "", artwork: [],
+      ...initialData,
     };
     setProjects((current) => [project, ...current]);
     setActiveId(project.id);
@@ -118,7 +127,7 @@ export default function App() {
         <div className="page-container">{content[page] ?? content.Home}</div>
         <div className="statusbar">
           <span><i className="status-dot" /> LOCAL WORKSPACE</span>
-          <span>{projects.length} projects · {machines.length} profiles</span>
+          <span>{storageWarning || (projects.length + " projects · " + machines.length + " profiles")}</span>
         </div>
       </main>
     </div>
