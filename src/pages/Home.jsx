@@ -179,7 +179,7 @@ export default function Home({ onCreateProject, onDesign }) {
           </div>
           {engineError && <p className="engine-error" role="alert">{engineError}</p>}
           <div className="image-preview-stage engine-stage">
-            {vector ? <svg viewBox={`0 0 ${vector.width} ${vector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
+            {vector ? <svg viewBox={previewMode === "3D" ? `0 -18 ${vector.width + 18} ${vector.height + 18}` : `0 0 ${vector.width} ${vector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
               {previewMode === "3D" && extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill={face.kind === "side" ? "#155080" : "#2d83c6"} stroke="#8acaff" strokeWidth=".7" />)}
               <path d={vector.pathData} fill={previewMode === "3D" ? "#70bdff" : "#dceeff"} fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
             </svg> : previewUrl ? <img src={previewUrl} alt={selected.name} /> : null}

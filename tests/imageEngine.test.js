@@ -33,9 +33,9 @@ test("keeps separated shapes as separate contours", () => {
 });
 
 test("threshold controls which pixels are foreground", () => {
-  const pixels = rgbaFromRows(["#..."]);
-  assert.equal(vectorizePixelData({ ...pixels, threshold: 0 }).foregroundPixels, 0);
-  assert.equal(vectorizePixelData({ ...pixels, threshold: 1 }).foregroundPixels, 1);
+  const pixels = { data: new Uint8ClampedArray([80, 80, 80, 255]), width: 1, height: 1 };
+  assert.equal(vectorizePixelData({ ...pixels, threshold: 79 }).foregroundPixels, 0);
+  assert.equal(vectorizePixelData({ ...pixels, threshold: 80 }).foregroundPixels, 1);
 });
 
 test("rejects malformed image data", () => {
