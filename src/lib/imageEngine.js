@@ -1,4 +1,4 @@
-const MAX_DIMENSION = 640;
+const MAX_DIMENSION = 240;
 
 function pointKey(point) {
   return `${point[0]},${point[1]}`;
@@ -69,7 +69,7 @@ function traceMask(mask, width, height) {
   return contours;
 }
 
-export function vectorizePixelData({ data, width, height, threshold = 150, invert = false, foregroundMask = null }) {
+export function vectorizePixelData({ data, width, height, threshold = 150, invert = false }) {
   if (!data || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) {
     throw new TypeError("Pixel data must contain width × height RGBA values.");
   }
@@ -81,7 +81,7 @@ export function vectorizePixelData({ data, width, height, threshold = 150, inver
     const alpha = data[offset + 3] / 255;
     const luminance = (data[offset] * 0.2126 + data[offset + 1] * 0.7152 + data[offset + 2] * 0.0722);
     const composited = luminance * alpha + 255 * (1 - alpha);
-    if (foregroundMask ? foregroundMask[pixel] : (alpha > 0.08 && (invert ? composited > safeThreshold : composited <= safeThreshold))) {
+    if (alpha > 0.08 && (invert ? composited > safeThreshold : composited <= safeThreshold)) {
       mask[pixel] = 1;
       foregroundPixels += 1;
     }
@@ -92,7 +92,19 @@ export function vectorizePixelData({ data, width, height, threshold = 150, inver
 }
 
 
-function otsuThreshold(histogram, total) {
+export function analyzePixelData({ data, width, height }) {
+  if (!data || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) throw new TypeError("Pixel data must contain width × height RGBA values.");
+  const histogram = new Uint32Array(256);
+  let borderTotal = 0;
+  let borderCount = 0;
+  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) {
+    const offset = (y * width + x) * 4;
+    const alpha = data[offset + 3] / 255;
+    const value = Math.round((data[offset] * 0.2126 + data[offset + 1] * 0.7152 + data[offset + 2] * 0.0722) * alpha + 255 * (1 - alpha));
+    histogram[value] += 1;
+    if (x === 0 || y === 0 || x === width - 1 || y === height - 1) { borderTotal += value; borderCount += 1; }
+  }
+  const total = width * height;
   let weightedTotal = 0;
   for (let i = 0; i < 256; i += 1) weightedTotal += i * histogram[i];
   let backgroundWeight = 0, backgroundSum = 0, bestVariance = -1, threshold = 127;
@@ -107,60 +119,10 @@ function otsuThreshold(histogram, total) {
     const variance = backgroundWeight * foregroundWeight * (meanBackground - meanForeground) ** 2;
     if (variance > bestVariance) { bestVariance = variance; threshold = i; }
   }
-  return { threshold, variance: bestVariance };
+  const borderMean = borderTotal / Math.max(1, borderCount);
+  return { threshold, invert: borderMean <= threshold, borderMean: Math.round(borderMean), contrast: Math.round(Math.sqrt(Math.max(0, bestVariance) / Math.max(1, total))) };
 }
 
-function discardTinyRegions(mask, width, height, minimumArea = 3) {
-  const visited = new Uint8Array(mask.length);
-  const queue = new Uint32Array(mask.length);
-  for (let index = 0; index < mask.length; index += 1) {
-    if (!mask[index] || visited[index]) continue;
-    let head = 0, tail = 0;
-    queue[tail++] = index; visited[index] = 1;
-    while (head < tail) {
-      const current = queue[head++], x = current % width, y = Math.floor(current / width);
-      const neighbors = [x > 0 ? current - 1 : -1, x + 1 < width ? current + 1 : -1, y > 0 ? current - width : -1, y + 1 < height ? current + width : -1];
-      for (const next of neighbors) if (next >= 0 && mask[next] && !visited[next]) { visited[next] = 1; queue[tail++] = next; }
-    }
-    if (tail < minimumArea) for (let item = 0; item < tail; item += 1) mask[queue[item]] = 0;
-  }
-  return mask;
-}
-
-export function analyzePixelData({ data, width, height }) {
-  if (!data || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) throw new TypeError("Pixel data must contain width × height RGBA values.");
-  const lightHist = new Uint32Array(256), distanceHist = new Uint32Array(256);
-  let br = 0, bg = 0, bb = 0, borderCount = 0;
-  for (let y = 0; y < height; y += 1) for (let x = 0; x < width; x += 1) if (x === 0 || y === 0 || x === width - 1 || y === height - 1) {
-    const p = (y * width + x) * 4; br += data[p]; bg += data[p + 1]; bb += data[p + 2]; borderCount += 1;
-  }
-  br /= Math.max(1, borderCount); bg /= Math.max(1, borderCount); bb /= Math.max(1, borderCount);
-  const light = new Uint8Array(width * height), distance = new Uint8Array(width * height);
-  for (let i = 0; i < width * height; i += 1) {
-    const p = i * 4, a = data[p + 3] / 255;
-    const r = data[p] * a + 255 * (1 - a), g = data[p + 1] * a + 255 * (1 - a), b = data[p + 2] * a + 255 * (1 - a);
-    const lum = Math.round(r * 0.2126 + g * 0.7152 + b * 0.0722);
-    const dist = Math.min(255, Math.round(Math.sqrt((r - br) ** 2 + (g - bg) ** 2 + (b - bb) ** 2) / Math.sqrt(3)));
-    light[i] = lum; distance[i] = dist; lightHist[lum] += 1; distanceHist[dist] += 1;
-  }
-  const total = width * height, lightResult = otsuThreshold(lightHist, total), colorResult = otsuThreshold(distanceHist, total);
-  const borderMean = Math.round(br * 0.2126 + bg * 0.7152 + bb * 0.0722), invert = borderMean <= lightResult.threshold;
-  const colorSeparation = colorResult.threshold >= 12, foregroundMask = new Uint8Array(total);
-  for (let i = 0; i < total; i += 1) foregroundMask[i] = colorSeparation ? Number(distance[i] > colorResult.threshold) : Number(invert ? light[i] > lightResult.threshold : light[i] <= lightResult.threshold);
-  discardTinyRegions(foregroundMask, width, height, Math.max(3, Math.round(total * 0.000002)));
-  let foregroundPixels = foregroundMask.reduce((sum, value) => sum + value, 0);
-  let method = colorSeparation ? "BORDER COLOR" : "GLOBAL CONTRAST";
-  if (foregroundPixels < total * 0.002 || foregroundPixels > total * 0.94) {
-    foregroundMask.fill(0);
-    for (let i = 0; i < total; i += 1) foregroundMask[i] = Number(invert ? light[i] > lightResult.threshold : light[i] <= lightResult.threshold);
-    discardTinyRegions(foregroundMask, width, height, Math.max(3, Math.round(total * 0.000002)));
-    foregroundPixels = foregroundMask.reduce((sum, value) => sum + value, 0); method = "GLOBAL CONTRAST FALLBACK";
-  }
-  const contrast = Math.round(Math.sqrt(Math.max(0, lightResult.variance) / Math.max(1, total)));
-  const coverage = Math.round(foregroundPixels / Math.max(1, total) * 1000) / 10;
-  const confidence = Math.max(0, Math.min(99, Math.round(contrast / 1.8 + (colorSeparation ? 12 : 0) - (coverage > 85 ? 18 : 0))));
-  return { threshold: colorSeparation ? colorResult.threshold : lightResult.threshold, invert, borderMean, contrast, confidence, coverage, method, foregroundMask };
-}
 export async function processImageBlob(blob, { threshold = null, maxDimension = MAX_DIMENSION } = {}) {
   if (!(blob instanceof Blob) || !blob.type.startsWith("image/")) {
     throw new TypeError("Choose a supported image file to generate geometry.");
@@ -181,8 +143,8 @@ export async function processImageBlob(blob, { threshold = null, maxDimension = 
     context.drawImage(bitmap, 0, 0, width, height);
     const pixels = context.getImageData(0, 0, width, height);
     const analysis = analyzePixelData({ data: pixels.data, width, height });
-    const result = vectorizePixelData({ data: pixels.data, width, height, threshold: analysis.threshold, invert: analysis.invert, foregroundMask: threshold === null ? analysis.foregroundMask : null });
-    result.analysis = { ...analysis, foregroundMask: undefined, mode: threshold === null ? "AUTO" : "MANUAL" };
+    const result = vectorizePixelData({ data: pixels.data, width, height, threshold: threshold ?? analysis.threshold, invert: threshold === null ? analysis.invert : false });
+    result.analysis = { ...analysis, mode: threshold === null ? "AUTO" : "MANUAL" };
     if (!result.contours.length) {
       throw new Error("No clear foreground shape was detected. Try an image with a more distinct subject and background.");
     }
