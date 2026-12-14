@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { AlertCircle, Check, Code2, Download, FileUp, Save } from "lucide-react";
 
 function inspectText(source) {
@@ -13,9 +13,6 @@ function inspectText(source) {
 export default function Editor({ project, onCodeChange, onNewProject }) {
   const [draft, setDraft] = useState(project?.code ?? "");
   const fileInput = useRef(null);
-
-  useEffect(() => setDraft(project?.code ?? ""), [project?.id, project?.code]);
-
   const report = inspectText(draft);
 
   function update(value) {

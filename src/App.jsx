@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from "react";
-import { FolderPlus, Search } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import CircuitBackground from "./components/CircuitBackground";
@@ -44,13 +43,7 @@ export default function App() {
   function createProject() {
     const name = window.prompt("Name your project");
     if (!name?.trim()) return;
-    const project = {
-      id: makeId(),
-      name: name.trim(),
-      type: "Design project",
-      updated: "Just now",
-      code: "",
-    };
+    const project = { id: makeId(), name: name.trim(), type: "Design project", updated: "Just now", code: "" };
     setProjects((current) => [project, ...current]);
     setActiveId(project.id);
     setPage("Editor");
@@ -84,7 +77,7 @@ export default function App() {
     Home: <Home projects={filteredProjects} onOpenProject={openProject} onNewProject={createProject} />,
     Projects: <Projects projects={filteredProjects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} />,
     "CNC Machines": <CncMachines machines={machines} onChange={setMachines} />,
-    Editor: <Editor project={activeProject} onCodeChange={updateCode} onNewProject={createProject} />,
+    Editor: <Editor key={activeProject?.id ?? "no-project"} project={activeProject} onCodeChange={updateCode} onNewProject={createProject} />,
     Settings: <SettingsPage projectCount={projects.length} machineCount={machines.length} />,
   };
 
