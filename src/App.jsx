@@ -80,11 +80,9 @@ export default function App() {
     }
   }
 
-  function renameProject(id) {
-    const project = projects.find((item) => item.id === id);
-    if (!project) return;
-    const name = window.prompt("Rename project", project.name);
-    if (name?.trim()) setProjects((current) => current.map((item) =>
+  function renameProject(id, name) {
+    if (!name?.trim()) return;
+    setProjects((current) => current.map((item) =>
       item.id === id ? { ...item, name: name.trim(), updatedAt: Date.now() } : item));
   }
 
