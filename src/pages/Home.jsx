@@ -214,21 +214,33 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="material-picker"><span>PREVIEW BACKDROP</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
             </div>
           </div>
-          <section className="artwork-motion-card" aria-label="Decorative artwork motion preview">
+          <section className="artwork-motion-card" aria-label="Decorative 3D artwork finish preview">
             <div className="artwork-motion-heading">
-              <div><span className="eyebrow">LIVE VISUAL</span><strong>Artwork motion preview</strong><small>A decorative animation to give your artwork a little movement.</small></div>
+              <div><span className="eyebrow">3D FINISH PREVIEW</span><strong>Artwork surface preview</strong><small>A dimensional wood-style presentation of your selected artwork.</small></div>
               <div className="artwork-motion-controls">
                 <button className="secondary-button" onClick={() => setMotionPlaying((playing) => !playing)} aria-pressed={motionPlaying}>{motionPlaying ? "Pause" : "Play"}</button>
-                <button className="secondary-button" onClick={() => setMotionSpeed((speed) => speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1)} aria-label={`Animation speed ${motionSpeed} times`}>{motionSpeed}× speed</button>
+                <button className="secondary-button" onClick={() => setMotionSpeed((speed) => speed === 1 ? 1.5 : speed === 1.5 ? 2 : 1)} aria-label={`Preview animation speed ${motionSpeed} times`}>{motionSpeed}× speed</button>
               </div>
             </div>
-            <div className={`artwork-motion-stage ${motionPlaying ? "is-playing" : "is-paused"}`} style={{ "--motion-duration": `${8 / motionSpeed}s` }}>
-              <div className="artwork-orbit artwork-orbit-outer"><span className="artwork-orbit-dot" /></div>
-              <div className="artwork-orbit artwork-orbit-inner" />
-              <div className="artwork-motion-center"><Sparkles size={23} /><span>ARTWORK</span></div>
-              <span className="artwork-motion-caption">{motionPlaying ? "ANIMATION PLAYING" : "ANIMATION PAUSED"} · DECORATIVE PREVIEW</span>
+            <div className={`artwork-motion-stage ${motionPlaying ? "is-playing" : "is-paused"}`} style={{ "--motion-duration": `${14 / motionSpeed}s` }}>
+              <div className="artwork-preview-board">
+                <div className="artwork-board-edge" />
+                <div className="artwork-board-face">
+                  <div className="artwork-wood-grain grain-one" />
+                  <div className="artwork-wood-grain grain-two" />
+                  <div className="artwork-relief">
+                    <span className="relief-ring ring-a" />
+                    <span className="relief-ring ring-b" />
+                    <span className="relief-ring ring-c" />
+                    <span className="relief-center"><Sparkles size={20} /></span>
+                    <span className="relief-glint" />
+                  </div>
+                  <span className="artwork-board-label">SURFACE STUDY <i /> WOOD FINISH</span>
+                </div>
+              </div>
+              <span className="artwork-motion-status">{motionPlaying ? "PREVIEW ANIMATING" : "PREVIEW PAUSED"}</span>
             </div>
-            <p className="artwork-motion-note">Decorative visual only — this animation is not a machine, tool, or movement simulation.</p>
+            <p className="artwork-motion-note">Decorative 3D-style finish preview. The animation is visual only and does not represent a cutter, cutting path, or machine movement.</p>
           </section>
           <div className="artwork-adjustments">
             <div className="artwork-adjustments-heading"><div><span className="eyebrow">IMAGE FINISH</span><strong>Fine-tune your artwork</strong><small>Adjust the visual preview, then export a fresh PNG.</small></div><button className="secondary-button" onClick={() => setAdjustments({ brightness: 100, contrast: 100, saturation: 100 })}><RotateCcw size={13} /> Reset</button></div>
