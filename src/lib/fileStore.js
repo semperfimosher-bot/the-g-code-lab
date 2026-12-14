@@ -61,6 +61,16 @@ export async function saveUpload(file) {
   return record;
 }
 
+export async function getUpload(id) {
+  const database = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const transaction = database.transaction(STORE_NAME, "readonly");
+    const request = transaction.objectStore(STORE_NAME).get(id);
+    request.onsuccess = () => { database.close(); resolve(request.result ?? null); };
+    request.onerror = () => { database.close(); reject(request.error ?? new Error("Could not read the saved file.")); };
+  });
+}
+
 export async function listUploads() {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
