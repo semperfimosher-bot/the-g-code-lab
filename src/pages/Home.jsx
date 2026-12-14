@@ -24,7 +24,6 @@ export default function Home({ onCreateProject, onDesign }) {
   const [query, setQuery] = useState("");
   const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState(null);
-  const [previewUrl, setPreviewUrl] = useState("");
   const [previewMode, setPreviewMode] = useState("2D");
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
@@ -41,21 +40,16 @@ export default function Home({ onCreateProject, onDesign }) {
     return () => { active = false; };
   }, []);
 
-  useEffect(() => {
-    if (!selected?.blob || !selected.type?.startsWith("image/")) {
-      setPreviewUrl("");
-      return undefined;
-    }
-    const url = URL.createObjectURL(selected.blob);
-    setPreviewUrl(url);
-    return () => URL.revokeObjectURL(url);
-  }, [selected]);
+  const previewUrl = useMemo(
+    () => selected?.blob && selected.type?.startsWith("image/") ? URL.createObjectURL(selected.blob) : "",
+    [selected],
+  );
 
-  useEffect(() => {
-    setVector(null);
-    setEngineError("");
-    setPreviewMode("2D");
-  }, [selected]);
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
+  const activeVector = vector?.fileId === selected?.id ? vector : null;
 
   const visibleFiles = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -95,7 +89,7 @@ export default function Home({ onCreateProject, onDesign }) {
     setEngineError("");
     try {
       const result = await processImageBlob(selected.blob, { threshold });
-      setVector(result);
+      setVector({ ...result, fileId: selected.id });
       setPreviewMode("2D");
     } catch (error) {
       setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
@@ -110,7 +104,7 @@ export default function Home({ onCreateProject, onDesign }) {
     if (selected?.id === file.id) setSelected(null);
   }
 
-  const extrusionFaces = vector ? buildExtrusionFaces(vector.contours, 18) : [];
+  const extrusionFaces = activeVector ? buildExtrusionFaces(activeVector.contours, 18) : [];
 
   return (
     <div className="page-content home-page">
@@ -160,7 +154,7 @@ export default function Home({ onCreateProject, onDesign }) {
         </div>
         {visibleFiles.length ? <div className="library-grid">
           {visibleFiles.map((file) => (
-            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => setSelected(file)}>
+            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => { setSelected(file); setPreviewMode("2D"); setEngineError(""); }}>
               <span className="library-file-icon">{file.type?.startsWith("image/") ? <FileImage size={19} /> : <FileText size={19} />}</span>
               <span className="library-file-copy"><strong title={file.name}>{file.name}</strong><small>{formatSize(file.size)} · {file.type || "Unknown file"}</small></span>
               <span className="library-file-check"><Check size={14} /></span>
@@ -179,15 +173,15 @@ export default function Home({ onCreateProject, onDesign }) {
           </div>
           {engineError && <p className="engine-error" role="alert">{engineError}</p>}
           <div className="image-preview-stage engine-stage">
-            {vector ? <svg viewBox={previewMode === "3D" ? `0 -18 ${vector.width + 18} ${vector.height + 18}` : `0 0 ${vector.width} ${vector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
+            {activeVector ? <svg viewBox={previewMode === "3D" ? `0 -18 ${activeVector.width + 18} ${activeVector.height + 18}` : `0 0 ${activeVector.width} ${activeVector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
               {previewMode === "3D" && extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill={face.kind === "side" ? "#155080" : "#2d83c6"} stroke="#8acaff" strokeWidth=".7" />)}
-              <path d={vector.pathData} fill={previewMode === "3D" ? "#70bdff" : "#dceeff"} fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
+              <path d={activeVector.pathData} fill={previewMode === "3D" ? "#70bdff" : "#dceeff"} fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
             </svg> : previewUrl ? <img src={previewUrl} alt={selected.name} /> : null}
           </div>
-          <div className="preview-mode-switch"><span>{vector ? `${vector.contours.length} CONTOURS · ${vector.foregroundPixels.toLocaleString()} PIXELS` : "SOURCE IMAGE"}</span>
+          <div className="preview-mode-switch"><span>{activeVector ? `${activeVector.contours.length} CONTOURS · ${activeVector.foregroundPixels.toLocaleString()} PIXELS` : "SOURCE IMAGE"}</span>
             <div><button className={previewMode === "2D" ? "active" : ""} onClick={() => setPreviewMode("2D")}>2D VECTOR</button><button disabled={!vector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>3D MESH</button></div>
           </div>
-          {vector && <div className="engine-export-row"><span>Vector geometry generated at {vector.width} × {vector.height}px</span><button className="secondary-button" onClick={() => downloadText(createVectorSvg(vector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button></div>}
+          {vector && <div className="engine-export-row"><span>Vector geometry generated at {activeVector.width} × {activeVector.height}px</span><button className="secondary-button" onClick={() => downloadText(createVectorSvg(activeVector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button></div>}
           <p className="preview-disclaimer">The 2D result is a threshold-based vector trace. The 3D view is an extruded visual mesh preview derived from those contours; it is a design representation, not machine-ready output.</p>
         </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
         <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
