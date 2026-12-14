@@ -10,12 +10,14 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   const [color, setColor] = useState("#48a8ff");
   const [status, setStatus] = useState("Choose a tool, then click the canvas to add an element.");
   const [resolvedImages, setResolvedImages] = useState({});
+  const artworkRef = useRef(artwork);
+  artworkRef.current = artwork;
   const imageRefs = useMemo(() => artwork.filter((item) => item.type === "image" && item.uploadId).map((item) => item.id + ":" + item.uploadId).join("|"), [artwork]);
 
   useEffect(() => {
     let active = true;
     const urls = [];
-    Promise.all(artwork.filter((item) => item.type === "image" && item.uploadId).map(async (item) => {
+    Promise.all(artworkRef.current.filter((item) => item.type === "image" && item.uploadId).map(async (item) => {
       try {
         const record = await getUpload(item.uploadId);
         if (!record?.blob) return null;
