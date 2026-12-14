@@ -86,12 +86,13 @@ export default function App() {
         <CircuitBackground />
 
         {page !== "Settings" && (
-          <Topbar
-            search={search}
-            onSearch={setSearch}
-            onNewProject={createProject}
-          />
-        )}
+  <Topbar
+    search={search}
+    onSearch={setSearch}
+    onNewProject={createProject}
+    page={page}
+  />
+)}
 
         <div className="page-container">
           {pageComponents[page]}
