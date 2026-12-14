@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Rotate3D, ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
 
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -55,7 +55,7 @@ function makeFaces(item, depth) {
     return [
       { points:pts.map(([px,py])=>[px,py,z1]), color:shade(color,1.12) },
       { points:pts.map(([px,py])=>[px,py,z0]), color:shade(color,.62) },
-      ...pts.map((point,index)=>({points:[point,[pts[(index+1)%4][0],pts[(index+1)%4][1],z0],[pts[(index+1)%4][0],pts[(index+1)%4][1],z1],[point[0],point[1],z1]],color:shade(color,.7)})),
+      ...pts.map((point,index)=>{const next=pts[(index+1)%4];return {points:[[point[0],point[1],z0],[next[0],next[1],z0],[next[0],next[1],z1],[point[0],point[1],z1]],color:shade(color,.7)};}),
     ];
   }
   return [];
@@ -123,7 +123,7 @@ export default function Artwork3D({ artwork = [] }) {
   const [rotation,setRotation] = useState({x:-.55,y:-.62});
   const [zoom,setZoom] = useState(1);
   const [depth,setDepth] = useState(18);
-  const supported = artwork.filter((item)=>["rect","ellipse","line"].includes(item.type));
+  const supported = useMemo(()=>artwork.filter((item)=>["rect","ellipse","line"].includes(item.type)),[artwork]);
 
   useEffect(()=>{
     const canvas=canvasRef.current;
