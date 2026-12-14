@@ -87,7 +87,7 @@ export function vectorizePixelData({ data, width, height, threshold = 150 }) {
   }
   const contours = traceMask(mask, width, height);
   const pathData = contours.map((contour) => `M ${contour.map((point) => point.join(" ")).join(" L ")} Z`).join(" ");
-  return { width, height, threshold: safeThreshold, foregroundPixels, contours, pathData };
+  return { width, height, threshold: safeThreshold, foregroundPixels, contours, pathData, mask };
 }
 
 export async function processImageBlob(blob, { threshold = 150, maxDimension = MAX_DIMENSION } = {}) {
@@ -138,4 +138,30 @@ export function buildExtrusionFaces(contours, depth = 18) {
     }
   });
   return faces;
+}
+
+
+export async function createCutoutPng(blob, vector) {
+  if (!(blob instanceof Blob) || !vector?.mask || vector.mask.length !== vector.width * vector.height) {
+    throw new TypeError("A processed image and matching cutout mask are required.");
+  }
+  const bitmap = await createImageBitmap(blob);
+  try {
+    const canvas = document.createElement("canvas");
+    canvas.width = vector.width;
+    canvas.height = vector.height;
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw new Error("Could not create a cutout export canvas.");
+    context.drawImage(bitmap, 0, 0, vector.width, vector.height);
+    const pixels = context.getImageData(0, 0, vector.width, vector.height);
+    for (let index = 0; index < vector.mask.length; index += 1) {
+      pixels.data[index * 4 + 3] = vector.mask[index] ? pixels.data[index * 4 + 3] : 0;
+    }
+    context.putImageData(pixels, 0, 0);
+    return await new Promise((resolve, reject) => {
+      canvas.toBlob((result) => result ? resolve(result) : reject(new Error("Could not export the transparent cutout PNG.")), "image/png");
+    });
+  } finally {
+    bitmap.close();
+  }
 }

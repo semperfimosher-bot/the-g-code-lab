@@ -221,3 +221,34 @@
 .engine-export-row .secondary-button { min-height:31px; }
 .preview-mode-switch button:disabled { opacity:.4; cursor:not-allowed; }
 @media(max-width:600px) { .engine-controls { align-items:stretch; flex-direction:column; gap:13px; } .engine-export-row { align-items:flex-start; flex-direction:column; } }
+
+
+/* Premium image reform and cutout studio */
+.cutout-workbench { overflow:hidden; border:1px solid #294863; border-radius:10px; background:linear-gradient(145deg,#0b1c2d,#071321); box-shadow:0 22px 55px #0006,inset 0 1px #ffffff0b; }
+.cutout-toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:55px; padding:9px 13px; border-bottom:1px solid #233d56; background:#0b1928; }
+.cutout-mode-tabs { display:flex; gap:5px; flex-wrap:wrap; }
+.cutout-mode-tabs button { min-height:31px; padding:0 11px; border:1px solid transparent; border-radius:6px; color:#8099b3; background:transparent; font-size:8px; font-weight:800; letter-spacing:.8px; }
+.cutout-mode-tabs button.active { border-color:#3279b2; color:#e0f2ff; background:linear-gradient(180deg,#16436a,#102d49); box-shadow:inset 0 1px #ffffff20,0 0 15px #168aff20; }
+.cutout-mode-tabs button:disabled { opacity:.35; cursor:not-allowed; }
+.cutout-live { display:flex; align-items:center; gap:7px; color:#72a4ce; font-size:8px; font-weight:800; letter-spacing:1px; white-space:nowrap; }
+.cutout-live i { width:6px; height:6px; border-radius:50%; background:#42d49a; box-shadow:0 0 10px #42d49a; }
+.cutout-stage { display:grid; place-items:center; min-height:370px; padding:34px; overflow:hidden; background-color:#091522; background-image:linear-gradient(#20364a55 1px,transparent 1px),linear-gradient(90deg,#20364a55 1px,transparent 1px); background-size:24px 24px; }
+.cutout-stage.source-stage { background-image:radial-gradient(ellipse at center,#1a2e42 0,#091522 70%); }
+.cutout-source-image { display:block; max-width:min(100%,720px); max-height:390px; object-fit:contain; border-radius:5px; box-shadow:0 24px 60px #0009; }
+.cutout-material-board { display:grid; place-items:center; width:min(100%,660px); min-height:285px; padding:28px; border:1px solid #ffffff38; border-radius:5px; background:linear-gradient(145deg,#ffffff20,#00000018),var(--material-color); box-shadow:0 28px 55px #0009,inset 0 1px #ffffff7a,inset 0 -2px 8px #0002; }
+.cutout-material-board img { display:block; max-width:100%; max-height:320px; object-fit:contain; filter:drop-shadow(0 9px 12px #0006); }
+.cutout-placeholder { display:flex; align-items:center; flex-direction:column; gap:10px; color:#5eaef0; text-align:center; }
+.cutout-placeholder strong { color:#dceeff; font-size:13px; }
+.cutout-placeholder span { max-width:320px; color:#829bb5; font-size:10px; line-height:1.6; }
+.cutout-inspector { display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; padding:14px 16px; border-top:1px solid #233d56; background:#0a1928; }
+.cutout-stats { display:flex; gap:25px; flex-wrap:wrap; }
+.cutout-stats > div { display:flex; flex-direction:column; gap:5px; }
+.cutout-stats span,.material-picker > span { color:#718ba5; font-size:7px; font-weight:800; letter-spacing:1px; }
+.cutout-stats strong { color:#d8eaff; font-size:11px; font-variant-numeric:tabular-nums; }
+.material-picker { display:flex; align-items:center; gap:8px; }
+.material-picker > span { margin-right:4px; }
+.material-picker button { width:23px; height:23px; border:2px solid #ffffff24; border-radius:50%; background:var(--swatch); box-shadow:0 2px 7px #0006; }
+.material-picker button.selected { outline:2px solid #6ebdff; outline-offset:2px; }
+.cutout-export-actions { display:flex; gap:8px; flex-wrap:wrap; }
+.engine-export-row { flex-wrap:wrap; }
+@media(max-width:650px) { .cutout-toolbar { align-items:flex-start; flex-direction:column; padding:12px; } .cutout-stage { min-height:270px; padding:15px; } .cutout-inspector { align-items:flex-start; flex-direction:column; } .cutout-stats { gap:15px; } .cutout-export-actions { width:100%; } .cutout-export-actions button { flex:1; } }

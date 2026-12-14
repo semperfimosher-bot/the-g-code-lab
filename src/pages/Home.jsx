@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowUpRight, Check, Code2, Download, FileImage, FileText, FolderOpen, ImagePlus, Layers3, Search, Sparkles, UploadCloud, X, WandSparkles } from "lucide-react";
 import { deleteUpload, listUploads, saveUpload } from "../lib/fileStore";
-import { processImageBlob, createVectorSvg, buildExtrusionFaces } from "../lib/imageEngine";
+import { processImageBlob, createVectorSvg, createCutoutPng, buildExtrusionFaces } from "../lib/imageEngine";
 
 function formatSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
@@ -29,6 +29,8 @@ export default function Home({ onCreateProject, onDesign }) {
   const [processing, setProcessing] = useState(false);
   const [threshold, setThreshold] = useState(150);
   const [vector, setVector] = useState(null);
+  const [cutoutBlob, setCutoutBlob] = useState(null);
+  const [material, setMaterial] = useState("#aebdca");
   const [message, setMessage] = useState("Files are stored in this browser on this device.");
   const [engineError, setEngineError] = useState("");
 
@@ -50,6 +52,8 @@ export default function Home({ onCreateProject, onDesign }) {
   }, [previewUrl]);
 
   const activeVector = vector?.fileId === selected?.id ? vector : null;
+  const cutoutUrl = useMemo(() => cutoutBlob ? URL.createObjectURL(cutoutBlob) : "", [cutoutBlob]);
+  useEffect(() => () => { if (cutoutUrl) URL.revokeObjectURL(cutoutUrl); }, [cutoutUrl]);
 
   const visibleFiles = useMemo(() => {
     const term = query.trim().toLowerCase();
@@ -92,7 +96,7 @@ export default function Home({ onCreateProject, onDesign }) {
       setVector({ ...result, fileId: selected.id });
       setPreviewMode("2D");
     } catch (error) {
-      setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
+      setCutoutBlob(null);\n      setEngineError(error instanceof Error ? error.message : "Image processing failed. Try another image.");
     } finally {
       setProcessing(false);
     }
@@ -154,7 +158,7 @@ export default function Home({ onCreateProject, onDesign }) {
         </div>
         {visibleFiles.length ? <div className="library-grid">
           {visibleFiles.map((file) => (
-            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => { setSelected(file); setPreviewMode("2D"); setEngineError(""); }}>
+            <button className={`library-file ${selected?.id === file.id ? "selected" : ""}`} key={file.id} onClick={() => { setSelected(file); setPreviewMode("SOURCE"); setCutoutBlob(null); setEngineError(""); }}>
               <span className="library-file-icon">{file.type?.startsWith("image/") ? <FileImage size={19} /> : <FileText size={19} />}</span>
               <span className="library-file-copy"><strong title={file.name}>{file.name}</strong><small>{formatSize(file.size)} · {file.type || "Unknown file"}</small></span>
               <span className="library-file-check"><Check size={14} /></span>
@@ -167,22 +171,40 @@ export default function Home({ onCreateProject, onDesign }) {
         <div className="preview-panel-heading"><div><span className="eyebrow">SELECTED FILE</span><h3>{selected.name}</h3></div><button className="preview-close" onClick={() => setSelected(null)} aria-label="Close preview"><X size={16} /></button></div>
         {selected.type?.startsWith("image/") ? <>
           <div className="engine-controls">
-            <div><span className="eyebrow">IMAGE ENGINE</span><strong>Convert pixels into editable paths</strong><small>Local processing · no upload to a server</small></div>
-            <label className="threshold-control">Detail threshold <strong>{threshold}</strong><input type="range" min="24" max="232" step="1" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
-            <button className="primary-button engine-run" onClick={runImageEngine} disabled={processing}><WandSparkles size={15} />{processing ? "Processing…" : "Generate geometry"}</button>
+            <div><span className="eyebrow">IMAGE REFORM STUDIO</span><strong>Preview the extracted shape</strong><small>Local pixel analysis · editable vector boundary</small></div>
+            <label className="threshold-control">Shape sensitivity <strong>{threshold}</strong><input type="range" min="24" max="232" step="1" value={threshold} onChange={(event) => setThreshold(Number(event.target.value))} /></label>
+            <button className="primary-button engine-run" onClick={runImageEngine} disabled={processing}><WandSparkles size={15} />{processing ? "Building preview…" : "Rebuild cutout"}</button>
           </div>
           {engineError && <p className="engine-error" role="alert">{engineError}</p>}
-          <div className="image-preview-stage engine-stage">
-            {activeVector ? <svg viewBox={previewMode === "3D" ? `0 -18 ${activeVector.width + 18} ${activeVector.height + 18}` : `0 0 ${activeVector.width} ${activeVector.height}`} role="img" aria-label={previewMode === "2D" ? "Vectorized image preview" : "Extruded 3D geometry preview"} className="engine-svg" preserveAspectRatio="xMidYMid meet">
-              {previewMode === "3D" && extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill={face.kind === "side" ? "#155080" : "#2d83c6"} stroke="#8acaff" strokeWidth=".7" />)}
-              <path d={activeVector.pathData} fill={previewMode === "3D" ? "#70bdff" : "#dceeff"} fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
-            </svg> : previewUrl ? <img src={previewUrl} alt={selected.name} /> : null}
+          <div className="cutout-workbench">
+            <div className="cutout-toolbar">
+              <div className="cutout-mode-tabs" role="group" aria-label="Preview mode">
+                <button className={previewMode === "SOURCE" ? "active" : ""} onClick={() => setPreviewMode("SOURCE")}>01 / ORIGINAL</button>
+                <button disabled={!activeVector} className={previewMode === "CUTOUT" ? "active" : ""} onClick={() => setPreviewMode("CUTOUT")}>02 / CUTOUT</button>
+                <button disabled={!activeVector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>03 / DEPTH</button>
+              </div>
+              <span className="cutout-live"><i /> LIVE DESIGN PREVIEW</span>
+            </div>
+            <div className={`cutout-stage ${previewMode === "SOURCE" ? "source-stage" : ""}`} style={{ "--material-color": material }}>
+              {previewMode === "SOURCE" && previewUrl && <img className="cutout-source-image" src={previewUrl} alt={selected.name} />}
+              {previewMode === "CUTOUT" && cutoutUrl && <div className="cutout-material-board"><img src={cutoutUrl} alt="Extracted transparent cutout preview" /></div>}
+              {previewMode === "3D" && activeVector && <svg viewBox={`0 -18 ${activeVector.width + 18} ${activeVector.height + 18}`} role="img" aria-label="Extruded depth preview of the extracted shape" className="engine-svg" preserveAspectRatio="xMidYMid meet">
+                {extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill="#155080" stroke="#8acaff" strokeWidth=".7" />)}
+                <path d={activeVector.pathData} fill="#dceeff" fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
+              </svg>}
+              {!activeVector && previewMode !== "SOURCE" && <div className="cutout-placeholder"><WandSparkles size={24} /><strong>Your cutout preview appears here</strong><span>Rebuild cutout to extract the shape and create its depth view.</span></div>}
+            </div>
+            <div className="cutout-inspector">
+              <div className="cutout-stats">
+                <div><span>BOUNDARIES</span><strong>{activeVector ? activeVector.contours.length : "—"}</strong></div>
+                <div><span>IMAGE SIZE</span><strong>{activeVector ? `${activeVector.width} × ${activeVector.height}` : "—"}</strong></div>
+                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div>
+              </div>
+              <div className="material-picker"><span>PREVIEW MATERIAL</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
+            </div>
           </div>
-          <div className="preview-mode-switch"><span>{activeVector ? `${activeVector.contours.length} CONTOURS · ${activeVector.foregroundPixels.toLocaleString()} PIXELS` : "SOURCE IMAGE"}</span>
-            <div><button className={previewMode === "2D" ? "active" : ""} onClick={() => setPreviewMode("2D")}>2D VECTOR</button><button disabled={!vector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>3D MESH</button></div>
-          </div>
-          {activeVector && <div className="engine-export-row"><span>Vector geometry generated at {activeVector.width} × {activeVector.height}px</span><button className="secondary-button" onClick={() => downloadText(createVectorSvg(activeVector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button></div>}
-          <p className="preview-disclaimer">The 2D result is a threshold-based vector trace. The 3D view is an extruded visual mesh preview derived from those contours; it is a design representation, not machine-ready output.</p>
+          {activeVector && <div className="engine-export-row"><span>Transparent cutout + editable vector boundary ready</span><div className="cutout-export-actions"><button className="secondary-button" onClick={() => downloadText(createVectorSvg(activeVector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button><button className="secondary-button" onClick={() => { const url = URL.createObjectURL(cutoutBlob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${selected.name.replace(/\.[^.]+$/, "")}-cutout.png`; anchor.click(); URL.revokeObjectURL(url); }}><Download size={14} /> Export transparent PNG</button></div></div>}
+          <p className="preview-disclaimer">The cutout view shows the extracted pixels on a selectable material preview. The depth view is a visual extrusion of the traced boundary. Actual physical results can differ; this preview is not a machine-ready guarantee.</p>
         </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
         <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
       </section>}
