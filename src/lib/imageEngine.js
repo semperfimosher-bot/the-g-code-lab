@@ -1,4 +1,4 @@
-const MAX_DIMENSION = 240;
+const MAX_DIMENSION = 1024;
 
 export function vectorizePixelData({ data, width, height, threshold = 150, invert = false }) {
   if (!data || !Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || data.length !== width * height * 4) {
