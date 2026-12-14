@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "./components/Sidebar";
 import Topbar from "./components/Topbar";
 import CircuitBackground from "./components/CircuitBackground";
@@ -26,7 +26,6 @@ function makeId() {
 
 export default function App() {
   const [page, setPage] = useState("Home");
-  const [search, setSearch] = useState("");
   const [projects, setProjects] = useState(() => readStorage(PROJECTS_KEY, []));
   const [machines, setMachines] = useState(() => readStorage(MACHINES_KEY, []));
   const [activeId, setActiveId] = useState(null);
@@ -35,10 +34,6 @@ export default function App() {
   useEffect(() => localStorage.setItem(MACHINES_KEY, JSON.stringify(machines)), [machines]);
 
   const activeProject = projects.find((project) => project.id === activeId) ?? null;
-  const filteredProjects = useMemo(
-    () => projects.filter((project) => project.name.toLowerCase().includes(search.toLowerCase())),
-    [projects, search],
-  );
 
   function createProject() {
     const name = window.prompt("Name your project");
@@ -74,8 +69,8 @@ export default function App() {
   }
 
   const content = {
-    Home: <Home projects={filteredProjects} onOpenProject={openProject} onNewProject={createProject} />,
-    Projects: <Projects projects={filteredProjects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} />,
+    Home: <Home onNewProject={createProject} />,
+    Projects: <Projects projects={projects} onOpenProject={openProject} onNewProject={createProject} onDeleteProject={deleteProject} />,
     "CNC Machines": <CncMachines machines={machines} onChange={setMachines} />,
     Editor: <Editor key={activeProject?.id ?? "no-project"} project={activeProject} onCodeChange={updateCode} onNewProject={createProject} />,
     Settings: <SettingsPage projectCount={projects.length} machineCount={machines.length} />,
@@ -86,7 +81,7 @@ export default function App() {
       <Sidebar page={page} onNavigate={setPage} />
       <main className="main-area">
         <CircuitBackground />
-        <Topbar page={page} search={search} onSearch={setSearch} />
+        <Topbar page={page} />
         <div className="page-container">{content[page] ?? content.Home}</div>
         <div className="statusbar">
           <span><i className="status-dot" /> LOCAL WORKSPACE</span>
