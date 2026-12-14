@@ -160,3 +160,8 @@
 .project-rename-form button{min-height:29px;padding:0 9px;border:1px solid #29445e;border-radius:5px;color:#b8d6ef;background:#0a1a2a;font-size:9px}
 .project-rename-form button[type=submit]{border-color:#287fc3;color:#fff;background:#0e5c9c}
 .project-rename-form button:disabled{opacity:.4}
+
+
+.scene3d-canvas{display:block;width:100%;height:510px;touch-action:none;cursor:grab;outline:none}
+.scene3d-canvas:active{cursor:grabbing}
+@media(max-width:680px){.scene3d-canvas{height:350px}}
