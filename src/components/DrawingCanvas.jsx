@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getUpload, saveUpload } from "../lib/fileStore";
 import { Circle, ImagePlus, Minus, MousePointer2, Square, Type, Trash2 } from "lucide-react";
 
@@ -10,20 +10,19 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   const [color, setColor] = useState("#48a8ff");
   const [status, setStatus] = useState("Choose a tool, then click the canvas to add an element.");
   const [resolvedImages, setResolvedImages] = useState({});
-  const artworkRef = useRef(artwork);
-  artworkRef.current = artwork;
-  const imageRefs = useMemo(() => artwork.filter((item) => item.type === "image" && item.uploadId).map((item) => item.id + ":" + item.uploadId).join("|"), [artwork]);
+  const imageRefs = artwork.filter((item) => item.type === "image" && item.uploadId).map((item) => item.id + ":" + item.uploadId).join("|");
 
   useEffect(() => {
     let active = true;
     const urls = [];
-    Promise.all(artworkRef.current.filter((item) => item.type === "image" && item.uploadId).map(async (item) => {
+    const imageItems = imageRefs ? imageRefs.split("|").map((entry) => entry.split(":")) : [];
+    Promise.all(imageItems.map(async ([id, uploadId]) => {
       try {
-        const record = await getUpload(item.uploadId);
+        const record = await getUpload(uploadId);
         if (!record?.blob) return null;
         const url = URL.createObjectURL(record.blob);
         urls.push(url);
-        return [item.id, url];
+        return [id, url];
       } catch { return null; }
     })).then((entries) => {
       if (active) setResolvedImages(Object.fromEntries(entries.filter(Boolean)));
