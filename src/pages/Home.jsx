@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ArrowUpRight, Check, Code2, Download, FileImage, FileText, FolderOpen, ImagePlus, Layers3, Search, Sparkles, UploadCloud, X, WandSparkles } from "lucide-react";
+import { ArrowUpRight, Check, Code2, Download, FileImage, FileText, FolderOpen, ImagePlus, Layers3, Pause, Play, RotateCcw, Search, Sparkles, UploadCloud, X, WandSparkles } from "lucide-react";
 import { deleteUpload, listUploads, saveUpload } from "../lib/fileStore";
 import { processImageBlob, createVectorSvg, createCutoutPng, buildExtrusionFaces } from "../lib/imageEngine";
 
@@ -27,6 +27,8 @@ export default function Home({ onCreateProject, onDesign }) {
   const [previewMode, setPreviewMode] = useState("2D");
   const [saving, setSaving] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [pathPlaying, setPathPlaying] = useState(true);
+  const [pathReplay, setPathReplay] = useState(0);
   
   const [vector, setVector] = useState(null);
   const [cutoutBlob, setCutoutBlob] = useState(null);
@@ -184,14 +186,29 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="cutout-mode-tabs" role="group" aria-label="Preview mode">
                 <button className={previewMode === "SOURCE" ? "active" : ""} onClick={() => setPreviewMode("SOURCE")}>01 / ORIGINAL</button>
                 <button disabled={!activeVector} className={previewMode === "CUTOUT" ? "active" : ""} onClick={() => setPreviewMode("CUTOUT")}>02 / CUTOUT</button>
-                <button disabled={!activeVector} className={previewMode === "PATH" ? "active" : ""} onClick={() => setPreviewMode("PATH")}>03 / PATH</button><button disabled={!activeVector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>04 / DEPTH</button>
+                <button disabled={!activeVector} className={previewMode === "PATH" ? "active" : ""} onClick={() => { setPreviewMode("PATH"); setPathPlaying(true); }}>03 / PATH</button><button disabled={!activeVector} className={previewMode === "3D" ? "active" : ""} onClick={() => setPreviewMode("3D")}>04 / DEPTH</button>
               </div>
               <span className="cutout-live"><i /> LIVE DESIGN PREVIEW</span>
             </div>
             <div className={`cutout-stage ${previewMode === "SOURCE" ? "source-stage" : ""}`} style={{ "--material-color": material }}>
               {previewMode === "SOURCE" && previewUrl && <img className="cutout-source-image" src={previewUrl} alt={selected.name} />}
               {previewMode === "CUTOUT" && cutoutUrl && <div className="cutout-material-board"><img src={cutoutUrl} alt="Extracted transparent cutout preview" /></div>}
-              {previewMode === "PATH" && activeVector && <div className="path-preview"><img src={previewUrl} alt="" /><svg viewBox={`0 0 ${activeVector.width} ${activeVector.height}`} role="img" aria-label="Visual projected contour path overlay" preserveAspectRatio="xMidYMid meet"><path d={activeVector.pathData} fill="none" stroke="#05111c" strokeWidth="3.5" strokeLinejoin="round" /><path d={activeVector.pathData} fill="none" stroke="#50c7ff" strokeWidth="1.8" strokeDasharray="5 3" strokeLinejoin="round" /><path d={activeVector.pathData} fill="none" stroke="#e4f7ff" strokeWidth=".55" strokeDasharray="1 7" strokeLinecap="round" /></svg><span className="path-preview-tag">PROJECTED CONTOUR · VISUAL ONLY</span></div>}
+              {previewMode === "PATH" && activeVector && <div className="path-preview">
+                <img src={previewUrl} alt="" />
+                <svg viewBox={`0 0 ${activeVector.width} ${activeVector.height}`} role="img" aria-label="Animated visual contour trajectory preview" preserveAspectRatio="xMidYMid meet">
+                  <path d={activeVector.pathData} fill="none" stroke="#06101b" strokeWidth="4" strokeLinejoin="round" />
+                  <path d={activeVector.pathData} fill="none" stroke="#50c7ff" strokeWidth="1.8" strokeDasharray="5 3" strokeLinejoin="round" />
+                  <path id="live-trajectory-track" d={activeVector.trajectoryPath || activeVector.pathData} fill="none" stroke="#bceaff" strokeWidth="1.2" strokeDasharray="2 5" />
+                  {pathPlaying && <circle r="5.5" fill="#eafaff" stroke="#158cff" strokeWidth="2"><animateMotion key={pathReplay} dur="9s" repeatCount="indefinite" rotate="auto"><mpath href="#live-trajectory-track" /></animateMotion></circle>}
+                  {pathPlaying && <circle r="10" fill="none" stroke="#36baff" strokeWidth="1" opacity=".75"><animateMotion key={pathReplay} dur="9s" repeatCount="indefinite" rotate="auto"><mpath href="#live-trajectory-track" /></animateMotion></circle>}
+                </svg>
+                <div className="path-preview-controls">
+                  <button onClick={() => setPathPlaying((playing) => !playing)}>{pathPlaying ? <Pause size={13} /> : <Play size={13} />}{pathPlaying ? "PAUSE" : "PLAY PATH"}</button>
+                  <button onClick={() => { setPathPlaying(true); setPathReplay((value) => value + 1); }}><RotateCcw size={13} /> RESTART</button>
+                  <span>LIVE CONTOUR FOLLOW · VISUAL SIMULATION</span>
+                </div>
+                <span className="path-preview-tag">ON-SCREEN PREVIEW ONLY</span>
+              </div>}
               {previewMode === "3D" && activeVector && <svg viewBox={`0 -18 ${activeVector.width + 18} ${activeVector.height + 18}`} role="img" aria-label="Extruded depth preview of the extracted shape" className="engine-svg" preserveAspectRatio="xMidYMid meet">
                 {extrusionFaces.map((face, index) => <polygon key={index} points={face.points.map((point) => point.join(",")).join(" ")} fill="#155080" stroke="#8acaff" strokeWidth=".7" />)}
                 <path d={activeVector.pathData} fill="#dceeff" fillRule="evenodd" stroke="#328bd3" strokeWidth="1" strokeLinejoin="round" />
@@ -202,13 +219,13 @@ export default function Home({ onCreateProject, onDesign }) {
               <div className="cutout-stats">
                 <div><span>BOUNDARIES</span><strong>{activeVector ? activeVector.contours.length : "—"}</strong></div>
                 <div><span>IMAGE SIZE</span><strong>{activeVector ? `${activeVector.width} × ${activeVector.height}` : "—"}</strong></div>
-                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div><div><span>AUTO THRESHOLD</span><strong>{activeVector ? activeVector.threshold : "—"}</strong></div><div><span>EDGE CONTRAST</span><strong>{activeVector ? activeVector.analysis?.contrast ?? "—" : "—"}</strong></div>
+                <div><span>SELECTED PIXELS</span><strong>{activeVector ? activeVector.foregroundPixels.toLocaleString() : "—"}</strong></div><div><span>AUTO THRESHOLD</span><strong>{activeVector ? activeVector.threshold : "—"}</strong></div><div><span>EDGE CONTRAST</span><strong>{activeVector ? activeVector.analysis?.contrast ?? "—" : "—"}</strong></div><div><span>SEGMENTATION</span><strong>{activeVector ? activeVector.analysis?.method ?? "AUTO" : "—"}</strong></div><div><span>CONFIDENCE</span><strong>{activeVector ? `${activeVector.analysis?.confidence ?? 0}%` : "—"}</strong></div>
               </div>
               <div className="material-picker"><span>PREVIEW MATERIAL</span>{[["#aebdca","Silver"],["#25364a","Graphite"],["#c5a477","Warm wood"],["#dce4ec","White"]].map(([color,label]) => <button key={color} title={label} aria-label={label} className={material === color ? "selected" : ""} style={{ "--swatch": color }} onClick={() => setMaterial(color)} />)}</div>
             </div>
           </div>
           {activeVector && <div className="engine-export-row"><span>Transparent cutout + editable vector boundary ready</span><div className="cutout-export-actions"><button className="secondary-button" onClick={() => downloadText(createVectorSvg(activeVector), `${selected.name.replace(/\.[^.]+$/, "")}.svg`)}><Download size={14} /> Export SVG</button><button className="secondary-button" onClick={() => { const url = URL.createObjectURL(cutoutBlob); const anchor = document.createElement("a"); anchor.href = url; anchor.download = `${selected.name.replace(/\.[^.]+$/, "")}-cutout.png`; anchor.click(); URL.revokeObjectURL(url); }}><Download size={14} /> Export transparent PNG</button></div></div>}
-          <p className="preview-disclaimer">Automatic image analysis selects a foreground mask from image contrast and border polarity. PATH overlays the traced boundary as a visual projection only; it is not an offset cutter simulation, machine-ready toolpath, or guarantee of physical results.</p>
+          <p className="preview-disclaimer">Automatic sensing combines border-color separation, global contrast analysis, and small-region cleanup. The moving marker follows the largest detected contour as an on-screen visualization only; it is not a cutter simulation, machine-ready trajectory, or guarantee of physical results.</p>
         </> : <div className="non-image-preview"><FileText size={25} /><span>File saved in your library. Image processing is available for image files.</span></div>}
         <div className="preview-file-actions"><span>{formatSize(selected.size)} · Stored on this device</span><button className="secondary-button" onClick={() => removeFile(selected)}><X size={14} /> Remove from library</button></div>
       </section>}

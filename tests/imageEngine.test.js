@@ -76,3 +76,16 @@ test("supports light foreground masks against a dark background", () => {
   const result = vectorizePixelData({ ...rgbaFromRows(["####", "#..#", "#..#", "####"]), threshold: 127, invert: true });
   assert.equal(result.foregroundPixels, 4);
 });
+
+test("automatic image sensing returns a refined foreground mask and quality metadata", () => {
+  const result = analyzePixelData(rgbaFromRows(["....", ".##.", ".##.", "...."]));
+  assert.equal(result.foregroundMask.length, 16);
+  assert.ok(result.confidence >= 0 && result.confidence <= 99);
+  assert.ok(result.coverage >= 0 && result.coverage <= 100);
+  assert.ok(["BORDER COLOR", "GLOBAL CONTRAST", "GLOBAL CONTRAST FALLBACK"].includes(result.method));
+});
+
+test("vector result exposes a closed trajectory preview path", () => {
+  const result = vectorizePixelData({ ...rgbaFromRows(["....", ".##.", ".##.", "...."]), threshold: 150 });
+  assert.match(result.trajectoryPath, /^M .* Z$/);
+});
