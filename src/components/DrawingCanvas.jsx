@@ -12,7 +12,8 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   const drag = useRef(null);
 
   function point(event) {
-    const surface = event.currentTarget.ownerSVGElement ?? event.currentTarget;\n    const bounds = surface.getBoundingClientRect();
+    const surface = event.currentTarget.ownerSVGElement ?? event.currentTarget;
+    const bounds = surface.getBoundingClientRect();
     return { x: Math.max(0, Math.min(1000, ((event.clientX - bounds.left) / bounds.width) * 1000)), y: Math.max(0, Math.min(650, ((event.clientY - bounds.top) / bounds.height) * 650)) };
   }
 
