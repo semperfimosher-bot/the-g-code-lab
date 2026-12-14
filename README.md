@@ -1,18 +1,20 @@
 # The G Code Lab
 
-A local-first creative workspace for organizing projects, drawing 2D artwork, importing images, and editing general text and source documents.
+A local-first creative design workspace for importing images, building editable 2D artwork, exploring dimensional 3D presentations, and editing general text and source documents.
 
-## Working features
+## Current features
 
-- Dark navy, electric-blue and chrome interface using the supplied brand assets.
+- Dark navy, electric-blue and chrome interface using the supplied G Code Lab brand assets.
 - Local project creation, opening, renaming, duplicating, deleting, importing and exporting.
-- Project tabs for 2D Design, 3D View and Text Editor.
-- 2D drawing canvas with selection, move, rectangle, ellipse, line, text, color and image placement.
+- Separate 2D Design, interactive 3D Studio and Code Editor workspaces.
+- 2D drawing canvas with selection, movement, rectangles, ellipses, lines, text, color and image placement.
+- Interactive dimensional scene with orbit-style pointer controls, zoom and adjustable object depth for supported artwork elements.
+- Source editor with line numbers, indentation, find/replace, import and export for TXT, JS, JSX, TS, TSX, HTML, CSS, JSON and Markdown.
+- A Preview panel for reviewing the current project's visual artwork while editing source text.
 - Local image library with drag-and-drop upload, search, preview and delete.
 - Image cutout preview and brightness, contrast and saturation adjustments with PNG export.
-- General text/source editor with line numbers, indentation, find/replace, import, autosave and export for TXT, JS, JSX, TS, TSX, HTML, CSS, JSON and Markdown.
 - Browser-local persistence for projects and uploaded files.
-- Responsive layout for desktop and smaller screens.
+- Responsive layouts for desktop and smaller screens.
 
 ## Development
 
@@ -26,14 +28,14 @@ npm test
 npm run build
 ```
 
-## Data and safety notes
+## Data, image and preview notes
 
 Projects and project artwork are stored in browser local storage. Uploaded library files are stored in IndexedDB. These stores belong to the current browser profile and device; clearing site data can remove them. Export project files and important images to keep separate copies.
 
-Image cutouts are contrast-based visual edits and may need manual review on complex artwork. Project image elements are embedded in the project data and are limited in size to keep local storage manageable.
+Image cutouts are contrast-based visual edits and may need manual review on complex artwork. The 2D canvas stores editable artwork elements; uploaded source files remain available in the local file library.
 
-The 3D View is a visual presentation of 2D artwork only. It does not calculate manufacturing geometry, cutting paths, machine motion, tool settings, or machine control. The text editor is for general text and source files and does not validate or generate machine instructions.
+The 3D Studio creates an interactive dimensional presentation from supported 2D artwork elements. It is a visual design feature, not a general-purpose CAD system, a physical simulation, or a machine-operation feature. The Code Editor edits general text and source files. Its Preview panel displays the current artwork; it does not execute arbitrary uploaded source code.
 
-## Not yet implemented
+## Development status
 
-A full CAD/3D modeling system, desktop installer, separate product website, and expanded project asset management remain future development work. This repository is still an actively developed application, not a finished production release.
+This is an actively developed application. Advanced image-to-geometry reconstruction, robust 3D mesh editing, expanded asset management, cloud sync, and desktop packaging are not yet complete. Features should be tested locally before relying on them.
