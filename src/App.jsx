@@ -86,7 +86,7 @@ export default function App() {
       <Sidebar page={page} onNavigate={setPage} />
       <main className="main-area">
         <CircuitBackground />
-        <Topbar page={page} search={search} onSearch={setSearch} onNewProject={createProject} />
+        <Topbar page={page} search={search} onSearch={setSearch} />
         <div className="page-container">{content[page] ?? content.Home}</div>
         <div className="statusbar">
           <span><i className="status-dot" /> LOCAL WORKSPACE</span>

@@ -1,6 +1,6 @@
-import { Plus, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
-export default function Topbar({ search, onSearch, onNewProject, page }) {
+export default function Topbar({ search, onSearch, page }) {
   return (
     <header className="topbar">
       <div className="topbar-heading">
@@ -15,7 +15,6 @@ export default function Topbar({ search, onSearch, onNewProject, page }) {
             <kbd>/</kbd>
           </label>
         )}
-        <button className="primary-button topbar-create" onClick={onNewProject}><Plus size={16} /> New project</button>
       </div>
     </header>
   );

@@ -1,4 +1,4 @@
-.search-box { display:flex; align-items:center; gap:9px; width:min(310px,38vw); height:37px; padding:0 10px; border:1px solid #2a3d53; border-radius:8px; color:#8298b2; background:#101e2d; }
+.search-box { display:flex; align-items:center; gap:9px; width:min(310px,38vw); height:37px; padding:0 10px; border:1px solid #2a3d53; border-radius:8px; color:#8298b2; background:#070b12; }
 .search-box input { width:100%; min-width:0; border:0; outline:0; color:var(--white); background:transparent; font-size:10px; }
 .search-box input::placeholder { color:#70849b; }
 .search-box kbd { padding:2px 5px; border:1px solid #30455d; border-radius:4px; color:#748aa3; font:9px "Segoe UI",sans-serif; }
@@ -7,10 +7,10 @@
 .secondary-button { color:#c5d4e6; border-color:#30465f; background:#142438; box-shadow:none; }
 .secondary-button:hover { border-color:#4d8ac5; color:#fff; }
 .text-button { display:inline-flex; align-items:center; gap:7px; padding:6px; border:0; color:#63b1ff; background:transparent; font-size:10px; }
-.project-card { display:block; width:100%; overflow:hidden; padding:0; border:1px solid #263b52; border-radius:11px; color:inherit; background:linear-gradient(180deg,#17283b,#101d2c); text-align:left; transition:transform .18s,border-color .18s,box-shadow .18s; }
+.project-card { display:block; width:100%; overflow:hidden; padding:0; border:1px solid #263b52; border-radius:11px; color:inherit; background:linear-gradient(145deg,#0a1726b8,#101f30a1); backdrop-filter:blur(13px); text-align:left; transition:transform .18s,border-color .18s,box-shadow .18s; }
 .project-card:hover { transform:translateY(-3px); border-color:#287cc1; box-shadow:0 12px 30px #0004; }
-.project-preview { display:grid; place-items:center; height:132px; padding:14px; background:radial-gradient(ellipse at center,#087bff20,transparent 70%),#0b1b2d; }
-.preview-window { width:88%; height:100%; overflow:hidden; border:1px solid #344c66; border-radius:7px; background:#0d1a29; }
+.project-preview { display:grid; place-items:center; height:132px; padding:14px; background:radial-gradient(ellipse at center,#087bff2b,transparent 70%),#081522a8; }
+.preview-window { width:88%; height:100%; overflow:hidden; border:1px solid #344c66; border-radius:7px; background:#0d1a29b8; }
 .preview-dots { display:flex; align-items:center; gap:5px; height:17px; padding:0 8px; border-bottom:1px solid #293b50; }
 .preview-dots i { width:5px; height:5px; border-radius:50%; background:#71849a; }
 .preview-art { display:grid; height:calc(100% - 17px); place-items:center; color:#168aff; background-image:linear-gradient(#087bff0b 1px,transparent 1px),linear-gradient(90deg,#087bff0b 1px,transparent 1px); background-size:17px 17px; }
@@ -21,10 +21,10 @@
 .project-card-heading > svg { color:#7890aa; }
 .project-card-footer { display:flex; align-items:center; justify-content:space-between; margin-top:12px; padding-top:9px; border-top:1px solid #29394b; color:#8296ad; font-size:9px; }
 .project-card-footer svg { color:#55a6ff; }
-.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:230px; gap:10px; padding:28px; border:1px dashed #354b64; border-radius:var(--radius); color:#55a6ff; background:#112136c9; text-align:center; }
+.empty-state { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:230px; gap:10px; padding:28px; border:1px dashed #354b64; border-radius:var(--radius); color:#55a6ff; background:#0a1726a6; backdrop-filter:blur(12px); text-align:center; }
 .empty-state h3 { margin:0; color:var(--white); font-size:14px; }
 .empty-state p { margin:0 0 8px; color:var(--muted); font-size:11px; }
-.settings-card { display:flex; align-items:center; gap:13px; min-height:85px; padding:17px; border:1px solid var(--border); border-radius:11px; color:#55a6ff; background:#111f2fdf; }
+.settings-card { display:flex; align-items:center; gap:13px; min-height:85px; padding:17px; border:1px solid var(--border); border-radius:11px; color:#55a6ff; background:#0a1726a8; backdrop-filter:blur(12px); }
 .settings-card h3 { margin:0 0 5px; color:var(--white); font-size:12px; }
 .settings-card p { margin:0; color:var(--muted); font-size:10px; line-height:1.5; }
 .settings-status { margin-left:auto; color:#6bc6a0; font-size:9px; }

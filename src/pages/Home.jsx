@@ -11,7 +11,7 @@ export default function Home({ projects, onOpenProject, onNewProject }) {
       </section>
       <section className="section">
         <div className="section-heading"><div><h2>Recent projects</h2><span>{projects.length} saved</span></div><button className="text-button" onClick={() => onOpenProject(null)}>View all <ArrowRight size={15} /></button></div>
-        {projects.length ? <div className="project-grid">{projects.slice(0, 3).map((project) => <ProjectCard key={project.id} project={project} onOpen={() => onOpenProject(project)} />)}</div> : <div className="empty-state"><FolderPlus size={34} /><h3>Your workspace is ready</h3><p>Create your first project to get started.</p><button className="primary-button" onClick={onNewProject}>New project</button></div>}
+        {projects.length ? <div className="project-grid">{projects.slice(0, 3).map((project) => <ProjectCard key={project.id} project={project} onOpen={() => onOpenProject(project)} />)}</div> : <div className="empty-state"><FolderPlus size={34} /><h3>Your workspace is ready</h3><p>Create your first project to get started.</p></div>}
       </section>
     </div>
   );
