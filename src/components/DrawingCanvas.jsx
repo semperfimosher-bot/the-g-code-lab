@@ -12,7 +12,7 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
   const drag = useRef(null);
 
   function point(event) {
-    const bounds = event.currentTarget.getBoundingClientRect();
+    const surface = event.currentTarget.ownerSVGElement ?? event.currentTarget;\n    const bounds = surface.getBoundingClientRect();
     return { x: Math.max(0, Math.min(1000, ((event.clientX - bounds.left) / bounds.width) * 1000)), y: Math.max(0, Math.min(650, ((event.clientY - bounds.top) / bounds.height) * 650)) };
   }
 
@@ -59,7 +59,7 @@ export default function DrawingCanvas({ artwork = [], onChange }) {
     const file = event.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) { setStatus("Choose an image file."); return; }
-    if (file.size > 4 * 1024 * 1024) { setStatus("For project artwork, choose an image smaller than 4 MB."); return; }
+    if (file.size > 512 * 1024) { setStatus("Choose an image smaller than 512 KB so the project remains easy to store and share."); return; }
     const data = await new Promise((resolve, reject) => {
       const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file);
     });
