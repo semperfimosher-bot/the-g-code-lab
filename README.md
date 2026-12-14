@@ -34,4 +34,4 @@ The editor checks are text-level checks only. They do not establish machine comp
 
 ## Roadmap
 
-The 2D/3D design workspace, geometry engine, toolpath visualization, deeper file validation, desktop packaging and separate product website remain future development stages.
+Future work is focused on additional non-operational artwork tools, a smoother local file-library experience, desktop packaging and a separate product website.
